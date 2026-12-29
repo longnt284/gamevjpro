@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Terrain, plant, clamp, FOOD, LAKES } from './world/terrain.js'; import { Land, Water, loadTextures, wind } from './world/land.js'; import { Plants } from './world/plants.js'; import { Sky } from './world/sky.js';
 import { Views } from './game/view.js'; import { Mover, wrap } from './game/player.js'; import { Session } from './session.js'; import { Sound } from './audio.js'; import { Particles, Flyers, DUST, BLOOD, LEAF, SPLASH, HEAL, VENOM, GOLD } from './fx.js';
 import { SPECIES, SKILLS, IDS, SWALLOW, kgOf, kgText } from './data.js'; import { F, frontOf, radiusOf } from './sim.js'; import { LOOK, COATS } from './dino/look.js'; import { allMaterials as mats, DinoModel } from './dino/model.js'; import { Gait } from './dino/gait.js'; import { Hud, $ } from './ui/hud.js';
+const broke = (m) => { if (!window.ready) $('loadt').textContent = /webgl|context/i.test(m) ? 'Trình duyệt này không mở được đồ họa 3D. Bật tăng tốc phần cứng trong cài đặt trình duyệt rồi tải lại.' : 'Tải game bị lỗi. Thử tải lại trang.'; }; addEventListener('error', (e) => broke(e.message || ''));
 const { sin, cos, min, max, abs, PI, hypot, atan2, exp } = Math, Q = new URLSearchParams(location.search);
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('dbc.' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('dbc.' + k, JSON.stringify(v)); } catch {} } };
 const opt = Object.assign({ q: 'auto', sens: 1, snd: true, gore: true, fps: false }, store.get('opt', {}));
@@ -118,5 +119,5 @@ async function boot() {
   $('name').value = store.get('name', ''); const d = store.get('diet', 'meat'); document.querySelector(`input[value=${d}]`).checked = true; coats(); showDino(); menuState(); $('menu').hidden = false; if (Q.get('phong')) { $('codebox').hidden = false; $('code').value = Q.get('phong').toUpperCase().slice(0, 6); $('play').textContent = 'Vào phòng ' + $('code').value; } document.fonts.load('700 20px "Saira Extra Condensed"'); requestAnimationFrame(frame); setTimeout(() => $('load').classList.add('off'), 250); setInterval(save, 5000); addEventListener('pagehide', () => { save(); ses.net.close(); }); document.title = document.title; window.ready = true;
   if (Q.has('dbg')) window.G = { ses, views, mv, sky, plants, cam, play, set: (o) => { if ('cy' in o) cy = o.cy; if ('cp' in o) cp = o.cp; }, get me() { return me; }, bite, skill, evolve, keys, T, P, hud };
 }
-boot().catch((e) => { console.error(e); $('loadt').textContent = /webgl/i.test(e.message) ? 'Máy này chưa bật WebGL 2, không chạy được game 3D.' : 'Tải game bị lỗi. Thử tải lại trang.'; });
+boot().catch((e) => { console.error(e); broke(e.message); });
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('sw.js');
