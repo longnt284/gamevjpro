@@ -32,3 +32,7 @@ test('a crowded, fighting world stays healthy for five minutes', () => {
 test('new arrivals are shielded, and friends of a room start close together', () => { const [s, p] = lone(); const q = s.join('b', { name: 'B', diet: 'plant', near: true }); assert.ok(Math.hypot(q.e.x - p.e.x, q.e.z - p.e.z) < 60); s.damage(q.e, 5, p.e, 'bite'); assert.equal(q.e.hp, q.e.max); run(s, 6); s.damage(q.e, 5, p.e, 'skill'); assert.ok(q.e.hp < q.e.max); });
 test('a herbivore can reach the top on plants alone', () => { const [s, p] = lone(); be(s, p.e, 'trike', 0); let n = 0; while (p.e.g < 1 && n++ < 60) s.feed(p.e, 32, 'plant'); assert.ok(n < 30, String(n)); });
 test('a friend starts close by, and a move from their earlier world is ignored', () => { const [s, p] = lone(); run(s, 1); const q = s.join('b', { name: 'B', near: true }), d = () => Math.hypot(q.e.x - p.e.x, q.e.z - p.e.z); assert.ok(d() <= 41); s.input('b', { t: 'm', n: 0, d: [q.e.x + 200, q.e.z, 0, 0, 5, 0] }); assert.ok(d() <= 41); });
+
+test('an animal taken off the island in the middle of a fight does not stop the world', () => {
+  const s = new Sim(T, P); const p = s.join('a', { name: 'A', diet: 'meat', state: { x: 20, z: 200, sp: 'rex', g: 1 } }); const o = s.make('compy', 22, 205, 1); s.ents.delete(o.id); s.kill(o, p.e, false); s.leave('a'); s.step(.05); assert.ok(s.drain().some((e) => e[0] === 'kill'));
+});

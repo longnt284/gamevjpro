@@ -39,7 +39,7 @@ export class Sim {
     const P = { pid, name: String(info.name || 'Vô danh').slice(0, 16), e, xp: max(0, +st.xp || 0), hunger: st.hunger ?? 80, water: st.water ?? 80, kills: st.kills | 0, age: 0, dead: 0, life: 1 + floor(random() * 1e6) /* so moves meant for an earlier world are ignored */, ready: false, line: Array.isArray(st.line) ? st.line.filter((s) => SPECIES[s]).slice(0, 4) : [sp], best: 0 };
     e.apex = SPECIES[sp].tier === 4 ? clamp(+st.apex || 0) : 0; this.size(e); e.hp = e.max * clamp(st.hp ?? 1, .1, 1); this.players.set(pid, P); this.ev('join', P.name); return P;
   }
-  leave(pid) { const P = this.players.get(pid); if (!P) return; if (P.e) this.ents.delete(P.e.id); this.players.delete(pid); this.ev('left', P.name); }
+  leave(pid) { const P = this.players.get(pid); if (!P) return; if (P.e) { P.e.gone = true; this.ents.delete(P.e.id); } this.players.delete(pid); this.ev('left', P.name); }
   frontF(sp) { return FRONT[sp]; }
   input(pid, m) {
     const P = this.players.get(pid); if (!P) return; const e = P.e;
@@ -55,7 +55,7 @@ export class Sim {
   evolve(P, sp) { const e = P.e, S = SPECIES[e.sp]; if (!P.ready || !S.next.includes(sp)) return; e.cds = [0, 0, 0]; e.casts = []; e.cones = []; e.rush = e.orb = null; e.sp = sp; e.g = 0; e.max = 0; this.size(e); e.hp = e.max; P.ready = false; P.line.push(sp); P.hunger = max(P.hunger, 70); this.ev('evolve', e.id, P.name, sp); }
   feed(e, val, kind) {
     if (!e.pid) { e.hunger = min(100, e.hunger + 45); e.hp = min(e.max, e.hp + e.max * .1); return; }
-    const P = this.players.get(e.pid), S = SPECIES[e.sp], mul = kind === 'any' ? 1.2 : kind === 'plant' ? (S.diet === 'plant' ? [1, 1, 1.3, 1.7, 4][S.tier] : .4) : S.diet === 'meat' ? 1 : .35; val *= mul; const need = NEED[S.tier];
+    const P = this.players.get(e.pid), S = SPECIES[e.sp], mul = kind === 'any' ? [.4, .4, .6, 1, 2][S.tier] : kind === 'plant' ? (S.diet === 'plant' ? [.3, .3, .42, 1, 2.8][S.tier] : .4) : S.diet === 'meat' ? 1 : .35; val *= mul; const need = NEED[S.tier];
     P.xp += val; P.hunger = min(100, P.hunger + (650 * val) / need); e.hp = min(e.max, e.hp + e.max * min(.12, (1.2 * val) / need)); if (kind === 'meat') P.water = min(100, P.water + (160 * val) / need);
     if (e.g < 1) { e.g = min(1, e.g + val / need); if (e.g >= 1 && S.next.length) P.ready = true; } else if (S.tier === 4) e.apex = min(1, e.apex + val / APEX); this.size(e); this.ev('eat', e.id, kind, +val.toFixed(1));
   }
@@ -80,10 +80,10 @@ export class Sim {
   pop(x, z, r, e) { this.foodGrid.near(x, z, r + 1, (f) => { if (FOOD[f.ty].fx === 'boom' && !this.eaten.has(f.id) && hypot(f.x - x, f.z - z) < r + .8) this.burst(f, this.boss(e)); }); }
   kill(o, by, swallowed) {
     if (o.own) { o.hp = 0; o.gone = true; this.ents.delete(o.id); this.fx(o.x, o.z, 'puff', o.el, o.x, o.z); return; } by = this.boss(by); o.hp = 0; o.f |= F.dead; o.v = 0; o.casts = []; o.cones = []; o.rush = o.orb = o.grab = o.bw = null; o.bf = []; o.burrow = o.hide = 0; o.meat0 = o.meat = meatOf(o.kg); o.rot = 75; if (swallowed) { o.meat = 0; o.rot = .1; if (by) this.feed(by, o.meat0, 'meat'); }
-    const K = by && by.pid && this.players.get(by.pid); if (K) { K.kills++; } if (by && SPECIES[o.sp].tier) this[K || o.pid ? 'ev' : 'fxk']('kill', by.id, o.id, K ? K.name : '', o.pid ? this.players.get(o.pid).name : '', o.sp, by.sp, swallowed ? 1 : 0);
+    const K = by && by.pid && this.players.get(by.pid); if (K) { K.kills++; } if (by && SPECIES[o.sp].tier) this[K || o.pid ? 'ev' : 'fxk'](...(K || o.pid ? [] : [o]), 'kill', by.id, o.id, K ? K.name : '', o.pid ? this.players.get(o.pid).name : '', o.sp, by.sp, swallowed ? 1 : 0);
     if (o.pid) { const P = this.players.get(o.pid); P.dead = this.time || .001; P.by = K ? K.name : by ? SPECIES[by.sp].name : ''; }
   }
-  fxk(...a) { const o = this.ents.get(a[2]); this.fx(o.x, o.z, ...a); }
+  fxk(o, ...a) { this.fx(o.x, o.z, ...a); }
   // ---- minds -----------------------------------------------------------
   flee(e, from, t) { e.mode = 'flee'; e.modeT = t; e.target = from.id; }
   go(e, m, t, x, z) { e.mode = m; e.modeT = t; if (x !== undefined) { e.tx = x; e.tz = z; } }
@@ -137,7 +137,7 @@ export class Sim {
   }
   // ---- population ------------------------------------------------------
   populate() {
-    const ps = [...this.players.values()].filter((p) => !p.dead); let bots = 0; for (const e of this.ents.values()) { if (e.pid || e.own) continue; bots++; let n = 1e9; for (const p of ps) n = min(n, hypot(p.e.x - e.x, p.e.z - e.z)); if (n > 240 && ps.length) { this.ents.delete(e.id); bots--; } } const cap = 110 + 45 * min(5, ps.length); if (bots >= cap) return;
+    const ps = [...this.players.values()].filter((p) => !p.dead); let bots = 0; for (const e of this.ents.values()) { if (e.pid || e.own) continue; bots++; let n = 1e9; for (const p of ps) n = min(n, hypot(p.e.x - e.x, p.e.z - e.z)); if (n > 240 && ps.length) { e.gone = true; this.ents.delete(e.id); bots--; } } const cap = 110 + 45 * min(5, ps.length); if (bots >= cap) return;
     for (const p of ps) {
       const T = SPECIES[p.e.sp].tier, c = [0, 0, 0, 0, 0]; this.grid.near(p.e.x, p.e.z, 180, (o) => { if (!o.pid && !o.own && o.hp > 0 && hypot(o.x - p.e.x, o.z - p.e.z) < 180) c[SPECIES[o.sp].tier]++; });
       const quota = [[], [40, 26, 13, 6, 3], [26, 26, 24, 9, 4], [14, 18, 26, 18, 7], [8, 12, 22, 26, 14]][T]; const lack = quota.map((q, i) => q - c[i]), i = lack.indexOf(max(...lack)); if (lack[i] <= 0) continue;

@@ -26,7 +26,7 @@ export class Session {
   tick(d) {
     if (!this.live) return; const S = this.sim;
     if (!S) { this.askT = (this.askT || 0) - d; const quiet = performance.now() - this.joined > 2500; if (quiet && this.askT <= 0) { this.askT = 1.5; this.net.send(this.net.host, { k: 'join', i: { ...this.info, state: this.last } }); } return; }
-    this.acc += d; let n = 0; while (this.acc >= .05 && n++ < 10) { S.step(.05); this.acc -= .05; } if (!n) return; this.t = S.time; const me = this.net.id, ev = S.drain(); if (ev.length) { this.on.events(ev); for (const [id, P] of S.players) if (id !== me) { const l = ev.filter((v) => !v.p || Math.hypot(v.p[0] - P.e.x, v.p[1] - P.e.z) < 130); if (l.length) this.net.send(id, { k: 'ev', e: l }); } } // people far away need not hear of every scratch
+    this.acc += d; let n = 0; while (this.acc >= .05 && n++ < 10) { this.acc -= .05; try { S.step(.05); } catch (e) { console.error(e); } } if (!n) return; this.t = S.time; const me = this.net.id, ev = S.drain(); if (ev.length) { this.on.events(ev); for (const [id, P] of S.players) if (id !== me) { const l = ev.filter((v) => !v.p || Math.hypot(v.p[0] - P.e.x, v.p[1] - P.e.z) < 130); if (l.length) this.net.send(id, { k: 'ev', e: l }); } } // people far away need not hear of every scratch
     const s = S.snapshot(me); if (s) { this.state(s); this.on.snapshot(s); } this.k = (this.k || 0) + 1; if (this.k % 2 === 0) for (const id of S.players.keys()) if (id !== me) { const q = S.snapshot(id); if (q) this.net.send(id, { k: 's', ...q }); }
     if (this.k % 20 === 0) { const b = S.board(); this.on.board(b); this.net.all({ k: 'board', b }); }
   }
