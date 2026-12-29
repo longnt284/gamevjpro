@@ -1,5 +1,6 @@
 // Peer to peer rooms. The oldest member hosts the world; if they leave, the next oldest takes over.
 // Two public meeting points (nostr and mqtt) are used at once to find each other; tabs of one browser use a BroadcastChannel.
+const RELAY = new URLSearchParams(location.search).get('relay'); // tests point this at a local relay
 export const PROTOCOL = 4, MAX = 10; const APP = 'dao-bao-chua-v' + PROTOCOL;
 const uid = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
 export class Net {
@@ -15,8 +16,7 @@ export class Net {
     if (!('BroadcastChannel' in window)) return; const c = new BroadcastChannel(APP + code), key = uid(); const say = (m, to) => c.postMessage({ f: key, to, m }); c.onmessage = ({ data: d }) => { if (d.to && d.to !== key) return; if (d.m === 'hi') { say('yo', d.f); this.link('tab', d.f, (m) => say(m, d.f)); } else if (d.m === 'yo') this.link('tab', d.f, (m) => say(m, d.f)); else this.recv('tab', d.f, d.m); }; say('hi'); this.links.push(() => c.close());
   }
   rtc(name, mod, code) {
-    const relay = new URLSearchParams(location.search).get('relay'); // tests point this at a local relay
-    const room = mod.joinRoom({ appId: APP, ...(relay && { relayConfig: { urls: [relay] } }), password: code + '#' + APP, rtcConfig: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } }, code), a = room.makeAction('m');
+    const room = mod.joinRoom({ appId: APP, ...(RELAY && { relayConfig: { urls: [RELAY] } }), password: code + '#' + APP, rtcConfig: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } }, code), a = room.makeAction('m');
     a.onMessage((m, c) => this.recv(name, c.peerId, m)); room.onPeerJoin(({ peerId }) => this.link(name, peerId, (m) => a.send(m, { target: peerId }).catch(() => {}))); room.onPeerLeave(({ peerId }) => this.unlink(name, peerId)); room.onError?.(() => {}); this.links.push(() => room.leave().catch?.(() => {}));
   }
   hello() { return { k: 'hello', id: this.id, age: Math.round(performance.now() - this.born), v: PROTOCOL, n: this.size, name: this.name }; }

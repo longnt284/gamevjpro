@@ -1,14 +1,15 @@
 // One place that hides whether the world runs here or on a friend's machine.
 import { Sim } from './sim.js'; import { Net, MAX } from './net/net.js';
+const ONLY = new URLSearchParams(location.search).get('net') || undefined; // tests can force one way of meeting
 export class Session {
   constructor(terrain, plants, on) {
     this.T = terrain; this.P = plants; this.on = on; this.sim = null; this.info = null; this.last = null; this.t = 0; this.acc = 0; this.net = new Net({ host: (id) => this.rehost(id), message: (id, m) => this.message(id, m), left: (id) => { this.sim?.leave(id); this.full?.delete(id); }, peer: () => this.on.room(), version: () => this.on.version() });
     const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); let t0 = performance.now(); w.onmessage = () => { const n = performance.now(), d = Math.min(.5, (n - t0) / 1000); t0 = n; this.tick(d); };
   }
-  start(info, mode, code) { this.stop(); this.info = info; this.mode = mode; this.last = info.state ? { ...info.state } : null; this.net.name = info.name; this.live = true; this.t = info.time ?? 0; this.boot(); if (mode !== 'solo') { this.world = 1; this.net.open(code || 'the-gioi-1', { only: new URLSearchParams(location.search).get('net') || undefined }); } this.on.room(); }
+  start(info, mode, code) { this.stop(); this.info = info; this.mode = mode; this.last = info.state ? { ...info.state } : null; this.net.name = info.name; this.live = true; this.shared = false; this.t = info.time ?? 0; this.boot(); if (mode !== 'solo') { this.world = 1; this.net.open(code || 'the-gioi-1', { only: ONLY }); } this.on.room(); }
   stop() { this.live = false; this.sim = null; this.net.close(); }
   boot() { this.sim = new Sim(this.T, this.P, this.t); for (const f of this.P.food) f.left = 1; this.sim.join(this.net.id, { ...this.info, state: this.last || undefined }); this.on.reset(); this.acc = 0; }
-  rehost(id) { if (!this.live) return; if (this.net.isHost) { this.boot(); this.on.note(this.net.peers.size ? 'Chủ phòng rời đi, bạn giữ phòng tiếp' : 'Bạn đang ở một mình, thế giới vẫn chạy'); } else { this.sim = null; this.joined = 0; this.askT = 0; this.on.reset(); this.on.note('Đã vào thế giới của ' + (this.net.peers.get(id)?.name || 'người chơi khác')); } this.on.room(); }
+  rehost(id) { if (!this.live) return; if (this.net.isHost) { this.boot(); this.on.note(this.net.peers.size ? 'Chủ phòng rời đi, bạn giữ phòng tiếp' : 'Bạn đang ở một mình, thế giới vẫn chạy'); } else { if (this.mode === 'room' && !this.shared && this.last) { const { x, z, ...l } = this.last; this.last = l; } /* first meeting: start next to friends */ this.shared = true; this.sim = null; this.joined = 0; this.askT = 0; this.on.reset(); this.on.note('Đã vào thế giới của ' + (this.net.peers.get(id)?.name || 'người chơi khác')); } this.on.room(); }
   message(id, m) {
     if (this.sim && this.net.isHost) {
       if (m.k === 'join') { if (this.sim.players.size >= MAX && !this.sim.players.has(id)) return this.net.send(id, { k: 'full' }); if (!this.sim.players.has(id)) this.on.note((String(m.i?.name || 'Bạn mới').slice(0, 16)) + ' vừa vào đảo'); this.sim.join(id, m.i || {}); this.net.send(id, { k: 'init', eaten: [...this.sim.eaten.keys()] }); }
