@@ -32,3 +32,4 @@ body.touch #acts,body.touch #hint kbd{display:none}body.touch #card{bottom:10px;
 @media(max-width:760px){#menu{flex-direction:column;justify-content:space-between;background:linear-gradient(rgba(8,14,10,.3),transparent 30%,rgba(8,14,10,.5))}.m-top h1{font-size:60px}.m-top p{font-size:14px;margin-top:8px}.m-side{align-self:stretch;width:100%;padding:14px;gap:9px}#best{display:none}#evoc{gap:6px}#evoc button{width:31vw;padding:6px 8px 8px}#evoc small:not(.ks){display:none}.pickt{display:none}}
 @media(max-height:560px){.m-side{padding:12px;gap:8px}.go{padding:10px}h1{font-size:54px}.note{display:none}#evoc img{height:60px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#feed p,#log p{animation:none}}
+@media(min-width:1380px){body:not(.touch) #evo{bottom:16px}}
