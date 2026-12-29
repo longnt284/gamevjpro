@@ -7,7 +7,7 @@ varying vec4 vCol; varying vec2 vMat; varying vec3 vRest; varying vec3 vRestN; v
 `;
 const HEAD_F = /* glsl */`
 varying vec4 vCol; varying vec2 vMat; varying vec3 vRest; varying vec3 vRestN; varying vec3 vB0; varying vec3 vB1; varying vec3 vB2;
-uniform sampler2D tSkin; uniform vec3 cBase, cDark, cBelly, cAccent, cHorn, cEye; uniform float uLen, uPattern, uHurt, uWet, uSeed, uNight, uDetail, uFur;
+uniform sampler2D tSkin; uniform vec3 cBase, cDark, cBelly, cAccent, cHorn, cEye; uniform float uLen, uPattern, uHurt, uWet, uSeed, uNight, uDetail, uFur, uMine;
 float dh(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float dn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.-2.*f);
   return mix(mix(mix(dh(i),dh(i+vec3(1,0,0)),f.x),mix(dh(i+vec3(0,1,0)),dh(i+vec3(1,1,0)),f.x),f.y),mix(mix(dh(i+vec3(0,0,1)),dh(i+vec3(1,0,1)),f.x),mix(dh(i+vec3(0,1,1)),dh(i+vec3(1,1,1)),f.x),f.y),f.z); }
@@ -48,7 +48,7 @@ const COLOR_F = /* glsl */`
     col = mix(cEye * (.55 + .9 * dn(vec3(r * 12., vRestN.y * 26., vRestN.z * 26.))), vec3(.01), max(slit, smoothstep(.24, .17, length(vec2(vRestN.z * 1.9 - .28, vRestN.y * .62 - .05))))); col = mix(col, vec3(.02, .015, .01), smoothstep(.5, .66, r)); dRough = .04; dEmit = cEye * uNight * .55 * (1. - smoothstep(.3, .5, r)); ao = 1.; }
   else if (id < 4.5) { col = vec3(.5, .17, .17); dRough = .3; }
   else { float u = vMat.y; col = mix(mix(cBase, cAccent, vCol.a), cDark, smoothstep(.45, .8, sin(u * 22.) * .5 + .5) * .7) * (.7 + .5 * dn(vec3(u * 60., q.yz * 300.))); dRough = .8; }
-  diffuseColor.rgb = col * mix(.35, 1., ao);
+  diffuseColor.rgb = col * mix(.35, 1., ao); dEmit += col * uMine * ao;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75, .05, .03), uHurt * .55);
 }
 `;
@@ -61,7 +61,7 @@ export function dinoMaterial(name, coat = 0, length = 5) {
   const l = LOOK[name], [h, s, v] = COATS[coat % COATS.length];
   const col = (x, k = 1) => { const c = new THREE.Color(x), o = {}; c.getHSL(o); return c.setHSL((o.h + h * k + 1) % 1, Math.min(1, o.s * s), Math.min(1, o.l * v)); };
   const u = { tSkin: { value: skinTexture() }, cBase: { value: col(l.base) }, cDark: { value: col(l.dark) }, cBelly: { value: col(l.belly, .5) }, cAccent: { value: col(l.accent) }, cHorn: { value: new THREE.Color(l.horn) }, cEye: { value: new THREE.Color(l.eye) },
-    uLen: { value: length }, uPattern: { value: l.pattern }, uHurt: { value: 0 }, uWet: { value: 0 }, uSeed: { value: coat * 3.7 }, uNight: { value: 0 }, uFur: { value: name === 'mammal' ? 1 : 0 }, uDetail: { value: 5 + 2.2 * Math.sqrt(length) } };
+    uLen: { value: length }, uPattern: { value: l.pattern }, uHurt: { value: 0 }, uWet: { value: 0 }, uSeed: { value: coat * 3.7 }, uNight: { value: 0 }, uMine: { value: 0 }, uFur: { value: name === 'mammal' ? 1 : 0 }, uDetail: { value: 5 + 2.2 * Math.sqrt(length) } };
   const m = new THREE.MeshStandardMaterial({ roughness: .7, side: THREE.FrontSide });
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {

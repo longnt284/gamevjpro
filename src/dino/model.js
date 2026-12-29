@@ -26,13 +26,13 @@ export const allMaterials = () => mats.values();
 /** One animal in the scene: three levels of detail over a single skeleton. */
 export class DinoModel extends THREE.Group {
   constructor(def, coat = 0) {
-    super(); this.def = def; this.name = def.name; this.hurt = 0;
+    super(); this.def = def; this.name = def.name; this.hurt = 0; this.mine = 0;
     this.bone = {}; const list = def.bones.map((b) => { const o = new THREE.Bone(); o.name = b.name; o.position.copy(b.pos); this.bone[b.name] = o; return o; });
     def.bones.forEach((b, i) => (b.parent < 0 ? this.add(list[i]) : list[b.parent].add(list[i])));
     this.skeleton = new THREE.Skeleton(list, def.inverses); this.mat = material(def.name, coat, def.len);
     this.meshes = def.lods.map((g, i) => {
       const m = new THREE.SkinnedMesh(g, this.mat); m.bind(this.skeleton, new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = i === 0; m.visible = i === 0; m.boundingSphere = g.boundingSphere; m.computeBoundingSphere = () => {};
-      m.onBeforeRender = () => { const u = this.mat.userData.u; if (u.uHurt.value !== this.hurt) { u.uHurt.value = this.hurt; this.mat.uniformsNeedUpdate = true; } };
+      m.onBeforeRender = () => { const u = this.mat.userData.u; if (u.uHurt.value !== this.hurt || u.uMine.value !== this.mine) { u.uHurt.value = this.hurt; u.uMine.value = this.mine; this.mat.uniformsNeedUpdate = true; } };
       this.add(m); return m;
     });
     this.lod = 0;

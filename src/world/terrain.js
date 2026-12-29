@@ -24,7 +24,7 @@ export const biome = (x, z) => {
 function raw(x, z) {
   const b = biome(x, z); let h = 5.5 + (fbm(x / 210, z / 210, 1, 5) - .42) * 46 + (fbm(x / 38, z / 38, 9, 3) - .5) * 4.2 + (fbm(x / 9, z / 9, 14, 2) - .5) * .5;
   h = lerp(h, 3 + (h - 3) * .32, b.wet); // swamp is flat
-  const m = fbm(x / 80, z / 80, 30, 3); h += b.dry * (sstep(.54, .58, m) * 17 + sstep(.63, .66, m) * 12); // stepped mesas
+  const m = fbm(x / 80, z / 80, 30, 3); h += b.dry * (sstep(.525, .6, m) * 17 + sstep(.625, .69, m) * 12); // stepped mesas
   const vd = hypot(x - VOLCANO.x, z - VOLCANO.z), k = clamp(1 - vd / VOLCANO.r); if (k > 0) { const rid = (fbm((x - z) / 26, (x + z) / 26, 70, 3) - .5) * 22 * k; let c = VOLCANO.h * k ** 1.75 + rid; const rim = VOLCANO.h * (1 - VOLCANO.crater / VOLCANO.r) ** 1.75; if (vd < VOLCANO.crater) c = rim - 20 * (1 - (vd / VOLCANO.crater) ** 2); h = lerp(h, max(h, 0) * .5 + c, sstep(0, .2, k)); }
   h = max(h, 1.6 + (h - 1.6) * .25);
   let w = riverDist(x, z) / 15; for (const [a, c, r] of LAKES) w = min(w, max(0, hypot(x - a, z - c) - r + 30 + (fbm(x / 34, z / 34, 77, 2) - .5) * 44) / 30);

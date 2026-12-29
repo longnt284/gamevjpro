@@ -19,7 +19,7 @@ export class Land {
         vec2 p = vP.xz; float dist = length(vP - cameraPosition); vec3 ns = texture2D(tNoise, p * .013).rgb; vec3 nf = texture2D(tNoise, p * .09).rgb; vec3 n = normalize(vN); float far = smoothstep(25., 120., dist);
         vec4 w; w.z = smoothstep(.80, .66, n.y + (nf.r - .5) * .16) + smoothstep(.72, .9, vB.z); float dry = smoothstep(.35, .65, vB.x + (ns.g - .5) * .5), shore = smoothstep(1.5, .35, vP.y + (ns.r - .5) * 1.6); w.w = max(dry, shore * .9) * (1. - w.z); w.y = (smoothstep(.52, .66, ns.b + vB.y * .22 + (nf.g - .5) * .3) * .85 + smoothstep(.2, .7, vB.z)) * (1. - w.z) * (1. - w.w); w = clamp(w, 0., 1.); w.x = max(0., 1. - w.y - w.z - w.w);
         // each layer: near tiling blended with a rotated far tiling, so no pattern shows
-        mat2 R = mat2(.8, -.6, .6, .8); vec2 a = p * .24, b = R * p * .057; float bl = mix(.32, .72, far);
+        mat2 R = mat2(.8, -.6, .6, .8); vec2 a = p * .42, b = R * p * .057; float bl = mix(.32, .72, far);
         #define LAY(t) mix(texture2D(t, a), texture2D(t, b), bl)
         vec2 q = abs(n.x) > abs(n.z) ? vP.zy : vP.xy; vec2 ra = mix(p, q, step(n.y, .72)) * .13; 
         vec4 hA = LAY(nA), hB = LAY(nB), hC = mix(texture2D(nC, ra), texture2D(nC, ra * .23), bl), hD = LAY(nD); vec4 hh = vec4(hA.b, hB.b, hC.b, hD.b) * .55 + w * 1.6; hh -= step(w, vec4(.01)) * 9.; float m = max(max(hh.x, hh.y), max(hh.z, hh.w)) - .28; w = max(hh - m, 0.); w /= dot(w, vec4(1.));

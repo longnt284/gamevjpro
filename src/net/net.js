@@ -1,6 +1,6 @@
 // Peer to peer rooms. The oldest member hosts the world; if they leave, the next oldest takes over.
 // Two public meeting points (nostr and mqtt) are used at once to find each other; tabs of one browser use a BroadcastChannel.
-export const PROTOCOL = 3, MAX = 10; const APP = 'dao-bao-chua-v' + PROTOCOL;
+export const PROTOCOL = 4, MAX = 10; const APP = 'dao-bao-chua-v' + PROTOCOL;
 const uid = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
 export class Net {
   constructor(on) { this.on = on; this.id = uid(); this.peers = new Map(); this.links = []; this.code = null; this.born = performance.now(); this.host = this.id; this.lost = 0; }
