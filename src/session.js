@@ -4,7 +4,7 @@ const ONLY = new URLSearchParams(location.search).get('net') || undefined; // te
 export class Session {
   constructor(terrain, plants, on) {
     this.T = terrain; this.P = plants; this.on = on; this.sim = null; this.info = null; this.last = null; this.t = 0; this.acc = 0; this.net = new Net({ host: (id) => this.rehost(id), message: (id, m) => this.message(id, m), left: (id) => { this.sim?.leave(id); this.full?.delete(id); }, peer: () => this.on.room(), version: () => this.on.version() });
-    const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); let t0 = performance.now(); w.onmessage = () => { const n = performance.now(), d = Math.min(.5, (n - t0) / 1000); t0 = n; this.tick(d); };
+    const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50)'], { type: 'text/javascript' }))); let t0 = performance.now(); w.onmessage = () => { const n = performance.now(), d = Math.min(.5, (n - t0) / 1000); t0 = n; this.tick(d * (globalThis.slow ?? 1)); };
   }
   start(info, mode, code) { this.stop(); this.info = info; this.mode = mode; this.last = info.state ? { ...info.state } : null; this.net.name = info.name; this.live = true; this.shared = false; this.t = info.time ?? 0; this.boot(); if (mode !== 'solo') { this.world = 1; this.net.open(code || 'the-gioi-1', { only: ONLY }); } this.on.room(); }
   stop() { this.live = false; this.sim = null; this.net.close(); }

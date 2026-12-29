@@ -1,5 +1,5 @@
 // Mesozoic flora: conifers, tree ferns, cycads, ginkgos, horsetails. There was no grass yet.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { CLEAR } from './clear.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { TREE, FOOD, biome, hash, rng } from './terrain.js';
 import { wind } from './land.js'; import { floraMaterial, special, cover } from './flora.js'; import { GLOW_PARS, glowU } from '../fx/glow.js';
@@ -37,8 +37,6 @@ const small = {
 };
 const rockGeo = () => { const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position, v = V(0, 0, 0); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = [1.7, 2.9, 5.1].reduce((a, f, q) => a + sin(v.x * f + q * 3) * sin(v.y * f * 1.3 + q) * cos(v.z * f + q * 5) * (.24 / (q + 1)), 1); v.multiplyScalar(k); v.y *= .72; p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); g.setAttribute('aW', new THREE.Float32BufferAttribute(new Float32Array(p.count * 2).fill(0).map((_, i) => (i % 2 ? .55 + .45 * min(1, max(0, p.getY(i >> 1) + .6)) : 0)), 2)); return g; };
 
-// plants between the camera and the player dissolve, so a tiny animal in deep fern stays visible
-const CLEAR = `if (uEye.w > 0.) { vec3 ab = uEye.xyz - cameraPosition; float lt = clamp(dot(vWP - cameraPosition, ab) / dot(ab, ab), 0., 1.05); float dd = length(vWP - cameraPosition - ab * lt); float hole = uEye.w * mix(.55, 1., lt); float dz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (dd < hole && lt < 1.02 && smoothstep(hole * .45, hole, dd) < dz) discard; }`;
 function foliage(tex, tint, { leaf = true, trans = .5 } = {}) {
   const m = new THREE.MeshStandardMaterial({ map: tex, color: tint, roughness: leaf ? .78 : .95, side: leaf ? THREE.DoubleSide : THREE.FrontSide, alphaTest: leaf ? .42 : 0 });
   m.onBeforeCompile = (s) => {
