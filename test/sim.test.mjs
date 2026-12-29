@@ -13,7 +13,7 @@ test('players can eat players, and come back one tier lower', () => {
   assert.ok(s.bite(p.e)); assert.ok(q.dead); assert.equal(p.kills, 1); s.time += 3; s.input('b', { t: 'respawn' }); assert.equal(q.e.sp, 'psitta'); assert.equal(q.dead, 0);
 });
 test('hunger kills slowly', () => { const [s, p] = lone(); p.hunger = 0; run(s, 30); assert.ok(p.e.hp < p.e.max); run(s, 50); assert.ok(p.dead); });
-test('a cheating client cannot teleport', () => { const [s, p] = lone(); run(s, 1); const x = p.e.x; s.input('a', { t: 'm', n: 0, d: [x + 400, p.e.z, 0, 0, 5, 0] }); assert.ok(Math.abs(p.e.x - x) < 60); });
+test('a cheating client cannot teleport', () => { const [s, p] = lone(); run(s, 1); const x = p.e.x; s.input('a', { t: 'm', n: p.life, d: [x + 400, p.e.z, 0, 0, 5, 0] }); assert.ok(Math.abs(p.e.x - x) < 60); });
 test('a populated world stays healthy for five minutes', () => {
   const s = new Sim(T, plant(T)); const p = s.join('a', { name: 'A', diet: 'meat' }); const t0 = performance.now(); for (let i = 0; i < 6000; i++) { s.step(.05); if (p.dead) { s.time += 3; s.input('a', { t: 'respawn' }); } p.hunger = p.water = 80; if (i % 2 === 0) s.snapshot('a'); s.drain(); }
   const ms = (performance.now() - t0) / 6000; console.log('tick ms', ms.toFixed(3), 'animals', s.ents.size); assert.ok(ms < 4); assert.ok(s.ents.size > 25 && s.ents.size < 200); for (const e of s.ents.values()) assert.ok(Number.isFinite(e.x + e.z + e.v + e.hp), e.sp);
@@ -22,3 +22,4 @@ test('every skill works for bots and players', () => { for (const sp of Object.k
 
 test('new arrivals are shielded, and friends of a room start close together', () => { const [s, p] = lone(); const q = s.join('b', { name: 'B', diet: 'plant', near: true }); assert.ok(Math.hypot(q.e.x - p.e.x, q.e.z - p.e.z) < 60); s.damage(q.e, 5, p.e, 'bite'); assert.equal(q.e.hp, q.e.max); run(s, 6); s.damage(q.e, 5, p.e, 'area'); assert.ok(q.e.hp < q.e.max); });
 test('a herbivore can reach the top on plants alone', () => { const [s, p] = lone(); p.e.sp = 'trike'; p.e.max = 0; s.size(p.e); let n = 0; while (p.e.g < 1 && n++ < 60) s.feed(p.e, 32, 'plant'); assert.ok(n < 30, String(n)); });
+test('a friend starts close by, and a move from their earlier world is ignored', () => { const [s, p] = lone(); run(s, 1); const q = s.join('b', { name: 'B', near: true }), d = () => Math.hypot(q.e.x - p.e.x, q.e.z - p.e.z); assert.ok(d() <= 41); s.input('b', { t: 'm', n: 0, d: [q.e.x + 200, q.e.z, 0, 0, 5, 0] }); assert.ok(d() <= 41); });
