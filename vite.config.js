@@ -1,1 +1,1 @@
-export default { base: './', build: { target: 'es2022', chunkSizeWarningLimit: 1200, assetsInlineLimit: 0 }, worker: { format: 'es' } };
+export default { base: './', build: { target: 'es2022', chunkSizeWarningLimit: 1200, assetsInlineLimit: 0, rollupOptions: { input: ['index.html', 'kiem-tra-mang.html'] } }, worker: { format: 'es' } };
