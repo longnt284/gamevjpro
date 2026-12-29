@@ -41,4 +41,4 @@ body.touch #acts,body.touch #hint kbd{display:none}body.touch #card{bottom:10px;
 body:has(#perk:not([hidden])) #hint{bottom:182px}
 body.touch #toast{top:max(25%,120px)}
 body.touch:has(#perk:not([hidden])) #hint,body.touch:has(#evo:not([hidden])) :is(#left,#isle){display:none}
-@media(max-width:560px){body.touch #perk{top:236px}body.touch #isle{top:150px}}
+@media(max-width:560px){body.touch #perk{top:236px}body.touch #isle{top:196px}body.touch #perk{top:244px}}
