@@ -1,7 +1,7 @@
 // The fighting half of the world: hits, elements, statuses, reactions and the building blocks of skills.
 // Mixed into Sim. Runs only on the host; everything visible is announced through events (see fx/skillfx.js).
 import { SPECIES, SKILLS, SWALLOW, meatOf } from './data.js';
-import { ELEMENTS, EL, versus, reaction, S } from './elements.js';
+import { ELEMENTS, EL, versus, reaction, S } from './elements.js'; import { lvl } from './saga.js';
 const { sin, cos, atan2, hypot, min, max, abs, PI, random, floor } = Math;
 const wrap = (a) => { a = (a + PI) % (2 * PI); return (a < 0 ? a + 2 * PI : a) - PI; };
 const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
@@ -26,19 +26,26 @@ export const Fight = {
   // ---- getting hurt -----------------------------------------------------------
   damage(o, d, by, kind, q = {}) {
     if (o.hp <= 0 || o.shield > 0 || o.burrow) return 0; const B = this.boss(by), P = by && SPECIES[by.sp];
-    if (by && kind === 'bite' && !by.own && !o.own && by.kg >= o.kg * SWALLOW && P.diet === 'meat') { o.hp = 0; o.gone = true; this.fx(o.x, o.z, 'swallow', by.id, o.id, o.x, o.z); this.kill(o, by, true); return d; }
+    if (by && kind === 'bite' && !by.own && !o.own && by.kg >= o.kg * SWALLOW && P.diet === 'meat' && this.gulps(B, o)) { o.hp = 0; o.gone = true; this.fx(o.x, o.z, 'swallow', by.id, o.id, o.x, o.z); this.kill(o, by, true); return d; }
     let el = q.el ?? (by ? by.el : -1); if (by && by.el2 >= 0 && kind !== 'refl' && (by.alt = !by.alt)) el = by.el2;
-    const v = versus(el, o.el); d *= v; if (by) { d *= 1 + by.dmgB; if (by.weak > 0) d *= .82; if (!B.pid && o.pid) d *= .5; }
+    let v = versus(el, o.el); if (v > 1) v += lvl(B, 'core') * .5; d *= v; if (this.isle && this.isle.k === 'storm' && el === this.isle.el) d *= 1.25; let crit = 0; if (B && B.pk) { d *= 1 + lvl(B, 'fang'); if (kind !== 'dot' && kind !== 'refl' && random() < lvl(B, 'crit')) { d *= 2; crit = 1; } } if (o.pk) d *= 1 - lvl(o, 'hide'); if (B && B.pid && !o.pid && o.kg > B.kg) d *= min(1.8, Math.pow(o.kg / B.kg, .15)); if (o.boss && B && !B.pid) d *= .1; if (by) { d *= 1 + by.dmgB; if (by.weak > 0) d *= .82; if (o.pid && B !== o) d *= this.mercy(B, o); }
     let arm = SPECIES[o.sp].armor + (1 - SPECIES[o.sp].armor) * o.arm; if (o.sunder > 0) arm -= .25; d *= 1 - max(-.3, min(.85, arm));
     if (o.block && by && abs(wrap(atan2(by.x - o.x, by.z - o.z) - o.yaw)) < 1.2) d *= 1 - o.block; if (o.dazzle > 0 && kind !== 'tick') { d *= 1.25; o.dazzle = 0; }
-    const re = el >= 0 && o.auraT > 0 && o.rxT <= 0 && kind !== 'dot' && kind !== 'refl' && kind !== 're' ? reaction(el, o.aura) : null; if (re) d *= re.mul;
+    const re = el >= 0 && o.auraT > 0 && o.rxT <= 0 && kind !== 'dot' && kind !== 'refl' && kind !== 're' ? reaction(el, o.aura) : null; if (re) d *= 1 + (re.mul - 1) * (1 + lvl(B, 'core'));
     if (o.ward > 0) { const w = min(o.ward, d); o.ward -= w; d -= w; }
+    if (o.pid && B && B !== o) d = this.cushion(B, o, d); if (o.boss && B && B.pid) o.hurtBy.set(B.pid, (o.hurtBy.get(B.pid) || 0) + d); if (o.pk && o.pk.last && d >= o.hp && this.time > (o.lastT ?? -999)) { o.lastT = this.time + 90; d = max(0, o.hp - 1); o.shield = 2; this.mend(o, o.max * .15); this.fx(o.x, o.z, 'area', o.el, r1(o.x), r1(o.z), r1(this.len(o) + 2), 'nova', o.id, 0); }
     o.hp -= d; o.hitT = this.time; if (by) { o.hitBy = B.id; if (B.pid && o.pid) { this.feud.set(B.pid + o.pid, this.time); this.feud.set(o.pid + B.pid, this.time); } if (!o.pid && o.target !== B.id) { o.think = 0; o.provoked = B.id; } }
-    this.fx(o.x, o.z, 'hit', o.id, Math.round(d), B ? B.id : 0, kind, el, v > 1 ? 1 : v < 1 ? -1 : 0);
-    if (by) { let l = by.leech; if (el === EL.wood) l += .1; else if (el === EL.dark) l += .08; else if (el === EL.light) l += .06; if (l && B.hp > 0) this.mend(B, d * l); if (o.refl && kind !== 'refl' && kind !== 'dot') this.damage(by, d * o.refl, o, 'refl', { el: o.el }); if (o.thorn && kind === 'bite') this.stamp(by, EL.poison, o, 1); }
+    this.fx(o.x, o.z, 'hit', o.id, Math.round(d), B ? B.id : 0, kind, el, crit ? 2 : v > 1 ? 1 : v < 1 ? -1 : 0);
+    if (by) { let l = by.leech + lvl(B, 'leech'); if (el === EL.wood) l += .1; else if (el === EL.dark) l += .08; else if (el === EL.light) l += .06; if (l && B.hp > 0) this.mend(B, d * l); const rf = o.refl + lvl(o, 'spike'); if (rf && kind !== 'refl' && kind !== 'dot') this.damage(by, d * rf, o, 'refl', { el: o.el }); if (o.thorn && kind === 'bite') this.stamp(by, EL.poison, o, 1); }
     if (o.hp <= 0) { this.kill(o, by, false); return d; } if (re) this.react(o, re, by); else if (el >= 0 && kind !== 'dot' && kind !== 'refl') this.stamp(o, el, by, kind === 'bite' || kind === 'tick' || kind === 're' ? .5 : 1);
     return d;
   },
+  /** wild hunters may only gulp down a player who is already badly hurt; players need the other one at half health */
+  gulps(B, o) { return !o.pid || o.hp < o.max * (B.pid ? .5 : .28); },
+  /** size must matter without making the first scratch deadly: the further apart the two are, the softer the blow */
+  mercy(B, o) { const r = max(1, B.kg / o.kg); return B.pid ? Math.pow(r, -.2) : Math.pow(r, -.3) * .55 * (B.target === o.id || B.boss ? 1 : .5); },
+  /** no single hit, and no quick burst of hits, takes a player from healthy to dead */
+  cushion(B, o, d) { const one = o.max * (B.pid ? .38 : .2), all = o.max * (B.pid ? .7 : .3); d = min(d, one); if (this.time - (o.budT ?? -9) > 1.7) { o.budT = this.time; o.bud = 0; } d = min(d, max(o.max * .01, all - o.bud)); o.bud += d; return d; },
   mend(o, h) { if (o.hp <= 0) return; if (o.pois > 0) h *= .5; o.hp = min(o.max, o.hp + h); },
   /** leave an element on somebody; p = 1 for skills, .5 for bites */
   stamp(o, el, by, p) {
@@ -52,13 +59,14 @@ export const Fight = {
   },
   freeze(o, t) { o.stun = max(o.stun, t); o.frozen = t; o.chillN = 0; o.iceCd = 5; this.fx(o.x, o.z, 'freeze', o.id, r1(t)); },
   react(o, R, by) {
+    if (by) this.quest(this.of(by), 'react');
     o.auraT = 0; o.aura = -1; o.rxT = .7; const B = this.boss(by), d = by ? by.dmg : 1; this.fx(o.x, o.z, 're', o.id, R.a, R.b, r1(R.r || 0), B ? B.id : 0);
     if (R.stun) o.stun = max(o.stun, R.stun); if (R.freeze) this.freeze(o, R.freeze); if (R.root) o.root = max(o.root, R.root); if (R.sunder) o.sunder = max(o.sunder, R.sunder); if (R.burn) { o.burn = 5; o.burnD = max(o.burnD, d * .16 * R.burn); } if (R.heal && B) this.mend(B, B.max * R.heal);
     if (R.r && (R.area || R.pull)) this.each(o.x, o.z, R.r, by || o, (q) => { if (q === o) return; if (R.pull) this.shove(q, o.x, o.z, -9); this.damage(q, d * (R.area || .5), by, 're', { el: R.a }); });
     if (R.chain) { const seen = new Set([o.id]); let c = o; const ids = [o.id]; for (let i = 0; i < R.chain; i++) { c = this.nearest(by || o, c.x, c.z, 11, seen); if (!c) break; seen.add(c.id); ids.push(c.id); } this.fx(o.x, o.z, 'chain', EL.volt, ids); for (const id of ids.slice(1)) { const q = this.ents.get(id); if (q) this.damage(q, d * .8, by, 're', { el: EL.volt }); } }
     if (R.zone) this.addZone(by || o, { vis: 'pool', every: .5, d: .3, dur: R.zone, slow: .6 }, o.x, o.z, max(3, R.r * .7), R.a);
   },
-  shove(o, x, z, f) { if (o.stone) return; const d = hypot(o.x - x, o.z - z) || 1, X = ((o.x - x) / d) * f, Z = ((o.z - z) / d) * f; o.kx += X; o.kz += Z; if (o.pid) this.ev('push', o.pid, r2(X), r2(Z)); },
+  shove(o, x, z, f) { if (o.stone || o.boss) return; const d = hypot(o.x - x, o.z - z) || 1, X = ((o.x - x) / d) * f, Z = ((o.z - z) / d) * f; o.kx += X; o.kz += Z; if (o.pid) this.ev('push', o.pid, r2(X), r2(Z)); },
   lift(o, v) { if (o.pid) this.ev('lift', o.pid, r1(v)); else if (o.h <= .01) { o.vy = v; o.h = .02; } },
   strike(e, o, d, q, x = e.x, z = e.z, kind = 'skill') { // one skill hit with its push, lift, stun
     if (!this.damage(o, e.dmg * d, e, kind, { el: q.el }) || o.hp <= 0) return; const w = min(1.15, e.kg / o.kg * (e.own ? 3 : 1)), k = w > .25 ? min(1, .35 + w * .65) : w * 2; if (q.kb) this.shove(o, x, z, q.kb * k); if (q.up && w > .2) this.lift(o, q.up * min(1, .5 + w * .5) * .8); if (q.stun && w > .2) o.stun = max(o.stun, q.stun * min(1, w + .25)); if (q.bleed) { o.burn = max(o.burn, q.bleed); o.burnD = max(o.burnD, e.dmg * .12); } if (q.root) o.root = max(o.root, q.root); if (q.slow) o.slow = max(o.slow, .7);
@@ -77,12 +85,12 @@ export const Fight = {
     this.grid.near(e.x, e.z, L * .5 + reach + 14, (o) => { if (!this.foe(e, o)) return; let d = this.biteGap(e, yaw, o); if (e.pid) d = min(d, this.biteGap(e, yaw, this.past(o, b.w))); if (o.id === b.id) d -= .45 + L * .05; if (d < reach && d < bd) { bd = d; best = o; } });
     if (best) { e.bw = null; this.damage(best, e.dmg, e, 'bite'); return true; } if (b.id && b.t > .04) return false; if (!e.pid && S.diet === 'plant' && e.mode === 'hunt') return false;
     const [mx, mz] = this.mouth(e, -L * .06); let c = null; bd = 1e9; if (S.diet === 'meat' || e.pid) this.grid.near(mx, mz, reach + 10, (o) => { if (o.hp > 0 || o.gone || o.meat <= 0) return; const d = this.gap(mx, mz, o); if (d < reach + .7 && d < bd) { bd = d; c = o; } });
-    if (c) { const q = min(c.meat, max(c.meat0 * .12, meatOf(e.kg) * .3)); c.meat -= q; if (c.meat <= .01) { c.gone = true; c.rot = min(c.rot, .1); } this.feed(e, q, 'meat'); e.bw = null; return true; }
+    if (c) { const q = min(c.meat, max(c.meat0 * .12, meatOf(e.kg) * .3)); c.meat -= q; if (c.meat <= .01) { c.gone = true; c.rot = min(c.rot, .1); } this.feed(e, q, 'meat'); this.quest(this.of(e), 'meat'); e.bw = null; return true; }
     const p = this.graze(e, mx, mz, reach + .3); if (p) e.bw = null; return p;
   },
   // ---- skills -----------------------------------------------------------------
   cast(e, i, m = {}) {
-    const l = SKILLS[e.sp], sk = l && l[i]; if (!sk || e.cds[i] > 0 || e.stun > 0 || e.hp <= 0 || e.burrow) return false; e.shield = 0; e.cds[i] = sk.cd * (e.pid ? 1 : 1.9); if (Number.isFinite(m.yaw)) e.yaw = m.yaw;
+    const l = SKILLS[e.sp], sk = l && l[i]; if (!sk || e.cds[i] > 0 || e.stun > 0 || e.hp <= 0 || e.burrow) return false; e.shield = 0; e.cds[i] = random() < lvl(e, 'echo') ? .4 : sk.cd * (e.pid ? 1 - lvl(e, 'mind') : 1.9); if (Number.isFinite(m.yaw)) e.yaw = m.yaw;
     const c = { sk, t: 0, k: 0, tid: m.id | 0, el: e.el, seen: new Set() }; e.casts.push(c); this.fx(e.x, e.z, 'sk', e.id, i, r2(e.yaw)); this.advance(e, c, 0); return true;
   },
   advance(e, c, dt) { c.t += dt; while (c.k < c.sk.ops.length && c.sk.ops[c.k].t <= c.t + .001) this.run(e, c, c.sk.ops[c.k++]); return c.k < c.sk.ops.length; },
@@ -134,8 +142,9 @@ export const Fight = {
   fightStep(e, dt) {
     for (const k of TIMERS) if (e[k] > 0) e[k] = max(0, e[k] - dt); for (let i = 0; i < 3; i++) if (e.cds[i] > 0) e.cds[i] = max(0, e.cds[i] - dt); if (e.auraT > 0 && (e.auraT -= dt) <= 0) e.aura = -1; if (e.el2T > 0 && (e.el2T -= dt) <= 0) e.el2 = -1; e.frozen = max(0, e.frozen - dt); if (e.chill <= 0) e.chillN = 0; if (e.pois <= 0) { e.poisN = 0; e.poisD = 0; } if (e.burn <= 0) e.burnD = 0;
     if (e.bf.length) { let gone = false; for (const b of e.bf) if ((b.t -= dt) <= 0) gone = true; if (gone) { e.bf = e.bf.filter((b) => b.t > 0); this.sum(e); } }
-    e.spd = (e.spdB || 1) * (e.slow > 0 ? .55 : 1) * (e.wet > 0 ? .9 : 1) * (1 - .1 * min(4, e.chillN)) * (e.heavy > 0 ? .8 : 1) * (e.leaf > 0 ? 1.15 : 1) * (e.root > 0 ? 0 : 1);
-    if ((e.burnD || e.poisN) && (e.dotT = (e.dotT || 0) + dt) >= .5) { e.dotT = 0; const by = this.ents.get(e.hitBy), d = (e.burn > 0 ? e.burnD : 0) + (e.pois > 0 ? e.poisD * e.poisN : 0); if (d > 0) { const q = min(d, e.max * .04); if (e.shield <= 0) { e.hp -= q; if (q > 1) this.fx(e.x, e.z, 'dot', e.id, Math.round(q), e.burn > 0 ? 0 : 1); if (e.hp <= 0) { this.kill(e, by, false); return false; } } } }
+    e.spd = (e.spdB || 1) * (e.slow > 0 ? .55 : 1) * (e.wet > 0 ? .9 : 1) * (1 - .1 * min(4, e.chillN)) * (e.heavy > 0 ? .8 : 1) * (e.leaf > 0 ? 1.15 : 1) * (1 + lvl(e, 'legs')) * (e.root > 0 ? 0 : 1);
+    if (e.pid) { if (e.tough > 0) { e.tough -= dt; e.stun = 0; } else if (e.stun > 0) { if ((e.held = (e.held || 0) + dt) > 1) { e.held = 0; e.tough = 2; e.stun = 0; } } else if (e.held) e.held = max(0, e.held - dt * .5); }
+    if ((e.burnD || e.poisN) && (e.dotT = (e.dotT || 0) + dt) >= .5) { e.dotT = 0; const by = this.ents.get(e.hitBy), d = (e.burn > 0 ? e.burnD : 0) + (e.pois > 0 ? e.poisD * e.poisN : 0); if (d > 0) { const q = min(d, e.max * (e.pid && !(by && by.pid) ? .012 : .04)); if (e.shield <= 0) { e.hp -= q; if (q > 1) this.fx(e.x, e.z, 'dot', e.id, Math.round(q), e.burn > 0 ? 0 : 1); if (e.hp <= 0) { this.kill(e, by, false); return false; } } } }
     if (e.bw) { e.bw.t -= dt; if (!this.snap(e) && e.bw && e.bw.t <= 0) e.bw = null; }
     if (e.casts.length) { e.casts = e.casts.filter((c) => this.advance(e, c, dt)); if (e.hp <= 0) return false; }
     if (e.cones.length) e.cones = e.cones.filter((c) => { c.t -= dt; if (c.t <= 0) { c.t = c.o.every || .2; c.n--; const yaw = e.yaw + (c.o.back ? PI : 0); this.each(e.x, e.z, c.r, e, (q) => { const d = hypot(q.x - e.x, q.z - e.z), a = abs(wrap(atan2(q.x - e.x, q.z - e.z) - yaw)); if (d > q.r + e.r && a > c.o.arc / 2 + Math.asin(min(1, (q.r + .3) / d))) return; if (d <= q.r + e.r && a > 2) return; this.strike(e, q, c.o.d, { ...c.o, el: c.el }, e.x, e.z, c.n > 0 || c.o.n > 1 ? 'tick' : 'skill'); }); this.pop(e.x + sin(yaw) * c.r * .6, e.z + cos(yaw) * c.r * .6, c.r * .4, e); } return c.n > 0; });
@@ -145,10 +154,10 @@ export const Fight = {
   },
   rushStep(e, dt) {
     const r = e.rush; r.t -= dt; if (r.d) { const L = this.len(e), [mx, mz] = this.mouth(e, 0), pad = .1 * L + .5; this.grid.near(e.x, e.z, L * .6 + 12, (o) => { if (!e.rush || r.hit.has(o.id) || !this.foe(e, o)) return; if (min(this.gap(mx, mz, o), this.gap((mx + e.x) / 2, (mz + e.z) / 2, o), r.pierce ? this.gap(e.x, e.z, o) : 9) > pad) return; r.hit.add(o.id);
-      if (!e.own && o.kg * SWALLOW <= e.kg && SPECIES[e.sp].diet === 'meat' && !o.own) { this.damage(o, 1, e, 'bite'); return; } this.strike(e, o, r.d, { ...r, el: r.el }); this.fx(o.x, o.z, 'area', r.el, r1(o.x), r1(o.z), r1(L * .25 + .8), 'impact', e.id, 0); if (r.grab && o.hp > 0 && o.kg < e.kg * 3) { e.grab = { id: o.id, t: r.grab, d: r.d2, acc: 0 }; this.fx(o.x, o.z, 'sp', e.id, r.grab); }
+      if (!e.own && o.kg * SWALLOW <= e.kg && SPECIES[e.sp].diet === 'meat' && !o.own && this.gulps(e, o)) { this.damage(o, 1, e, 'bite'); return; } this.strike(e, o, r.d, { ...r, el: r.el }); this.fx(o.x, o.z, 'area', r.el, r1(o.x), r1(o.z), r1(L * .25 + .8), 'impact', e.id, 0); if (r.grab && o.hp > 0 && o.kg < e.kg * 3) { e.grab = { id: o.id, t: r.grab, d: r.d2, acc: 0 }; this.fx(o.x, o.z, 'sp', e.id, r.grab); }
       if (!r.pierce) { e.rush = null; e.v *= .4; if (e.pid) this.ev('stop', e.pid); } }); this.pop(mx, mz, .6, e); }
     if (e.rush && r.t <= 0) e.rush = null;
   },
-  mask(e) { let m = 0; if (e.burn > 0) m |= S.FIRE; if (e.wet > 0) m |= S.WATER; if (e.shock > 0) m |= S.VOLT; if (e.chillN > 0) m |= S.ICE; if (e.pois > 0) m |= S.POISON; if (e.sunder > 0) m |= S.METAL; if (e.heavy > 0) m |= S.EARTH; if (e.gust > 0) m |= S.WIND; if (e.root > 0) m |= S.WOOD; if (e.weak > 0) m |= S.DARK; if (e.dazzle > 0) m |= S.LIGHT; if (e.frozen > 0) m |= S.FROZEN; if (e.dmgB > 0) m |= S.RAGE; if (e.arm > 0 || e.block || e.shield > 0) m |= S.WARD; if (e.hide) m |= S.HIDE; if (e.burrow) m |= S.BURROW; if (e.own) m |= S.GHOST; if (e.spdB > 1.05) m |= S.HASTE; if (e.refl) m |= S.REFLECT; if (e.big) m |= S.BIG; if (e.el2 >= 0) m |= S.DUAL; if (e.thorn) m |= S.THORN; return m; },
+  mask(e) { let m = 0; if (e.burn > 0) m |= S.FIRE; if (e.wet > 0) m |= S.WATER; if (e.shock > 0) m |= S.VOLT; if (e.chillN > 0) m |= S.ICE; if (e.pois > 0) m |= S.POISON; if (e.sunder > 0) m |= S.METAL; if (e.heavy > 0) m |= S.EARTH; if (e.gust > 0) m |= S.WIND; if (e.root > 0) m |= S.WOOD; if (e.weak > 0) m |= S.DARK; if (e.dazzle > 0) m |= S.LIGHT; if (e.frozen > 0) m |= S.FROZEN; if (e.dmgB > 0) m |= S.RAGE; if (e.arm > 0 || e.block || e.shield > 0) m |= S.WARD; if (e.hide) m |= S.HIDE; if (e.burrow) m |= S.BURROW; if (e.own) m |= S.GHOST; if (e.spdB > 1.05) m |= S.HASTE; if (e.refl) m |= S.REFLECT; if (e.big) m |= S.BIG; if (e.el2 >= 0) m |= S.DUAL; if (e.thorn) m |= S.THORN; if (e.boss) m |= S.BOSS; return m; },
 };
 export { ELEMENTS };

@@ -27,4 +27,4 @@ rx('metal', 'earth', 'Địa chấn', { mul: 1.2, r: 7, area: .6, stun: .7 }); r
 export const reaction = (a, b) => (a < 0 || b < 0 || a === b ? null : R[a * N + b] || { name: 'Cộng hưởng', a, b, mul: 1.25 });
 export const REACTIONS = Object.values(R);
 // status bits sent with every animal: one per element, then buffs
-export const S = { FIRE: 1, WATER: 2, VOLT: 4, ICE: 8, POISON: 16, METAL: 32, EARTH: 64, WIND: 128, WOOD: 256, DARK: 512, LIGHT: 1024, FROZEN: 2048, RAGE: 4096, WARD: 8192, HIDE: 16384, BURROW: 32768, GHOST: 65536, HASTE: 131072, REFLECT: 262144, BIG: 524288, DUAL: 1048576, THORN: 2097152 };
+export const S = { FIRE: 1, WATER: 2, VOLT: 4, ICE: 8, POISON: 16, METAL: 32, EARTH: 64, WIND: 128, WOOD: 256, DARK: 512, LIGHT: 1024, FROZEN: 2048, RAGE: 4096, WARD: 8192, HIDE: 16384, BURROW: 32768, GHOST: 65536, HASTE: 131072, REFLECT: 262144, BIG: 524288, DUAL: 1048576, THORN: 2097152, BOSS: 4194304 };

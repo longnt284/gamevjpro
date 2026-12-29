@@ -15,11 +15,11 @@ export class Session {
       if (m.k === 'join') { if (this.sim.players.size >= MAX && !this.sim.players.has(id)) return this.net.send(id, { k: 'full' }); if (!this.sim.players.has(id)) this.on.note((String(m.i?.name || 'Bạn mới').slice(0, 16)) + ' vừa vào đảo'); this.sim.join(id, m.i || {}); this.net.send(id, { k: 'init', eaten: [...this.sim.eaten.keys()] }); }
       else if (m.k === 'in') this.sim.input(id, m.m || {}); else if (m.k === 'chat') this.say(this.sim.players.get(id)?.name, m.s, id);
     } else if (id === this.net.host) {
-      if (m.k === 's') { this.t = m.w; this.joined = performance.now(); this.state(m); this.on.snapshot(m); } else if (m.k === 'ev') this.on.events(m.e); else if (m.k === 'board') this.on.board(m.b); else if (m.k === 'chat') this.on.chat(m.n, m.s); else if (m.k === 'init') this.on.eaten(m.eaten);
+      if (m.k === 's') { this.t = m.w; this.joined = performance.now(); this.state(m); this.on.snapshot(m); } else if (m.k === 'ev') this.on.events(m.e); else if (m.k === 'board') this.on.board(m.b, m.w); else if (m.k === 'chat') this.on.chat(m.n, m.s); else if (m.k === 'init') this.on.eaten(m.eaten);
       else if (m.k === 'full') { if (this.mode === 'public') { this.world++; this.on.note('Thế giới này đầy, chuyển sang thế giới ' + this.world); this.net.open('the-gioi-' + this.world); this.boot(); } else { this.on.note('Phòng đã đủ ' + MAX + ' người, bạn đang chơi một mình'); this.net.close(); this.mode = 'solo'; this.boot(); } }
     }
   }
-  state(s) { const m = s.me; this.last = { el: m.el, sp: m.sp, g: m.g, apex: m.ap, xp: m.xp, kills: m.ki, line: m.li, hunger: m.hu, water: m.wa, hp: m.dd ? .5 : m.hp / m.mx, x: m.x, z: m.z }; }
+  state(s) { const m = s.me; this.last = { pk: m.pk, tk: m.tk, mk: m.mk, qn: m.qn, el: m.el, sp: m.sp, g: m.g, apex: m.ap, xp: m.xp, kills: m.ki, line: m.li, hunger: m.hu, water: m.wa, hp: m.dd ? .5 : m.hp / m.mx, x: m.x, z: m.z }; }
   send(m) { if (!this.live) return; if (this.sim) this.sim.input(this.net.id, m); else this.net.send(this.net.host, { k: 'in', m }); }
   chat(s) { if (this.sim) this.say(this.info.name, s, this.net.id); else this.net.send(this.net.host, { k: 'chat', s }); }
   say(n, s) { s = String(s || '').slice(0, 120); if (!s || !n) return; this.on.chat(n, s); this.net.all({ k: 'chat', n, s }); }
@@ -28,6 +28,6 @@ export class Session {
     if (!S) { this.askT = (this.askT || 0) - d; const quiet = performance.now() - this.joined > 2500; if (quiet && this.askT <= 0) { this.askT = 1.5; this.net.send(this.net.host, { k: 'join', i: { ...this.info, state: this.last } }); } return; }
     this.acc += d; let n = 0; while (this.acc >= .05 && n++ < 10) { this.acc -= .05; try { S.step(.05); } catch (e) { console.error(e); } } if (!n) return; this.t = S.time; const me = this.net.id, ev = S.drain(); if (ev.length) { this.on.events(ev); for (const [id, P] of S.players) if (id !== me) { const l = ev.filter((v) => !v.p || Math.hypot(v.p[0] - P.e.x, v.p[1] - P.e.z) < 130); if (l.length) this.net.send(id, { k: 'ev', e: l }); } } // people far away need not hear of every scratch
     const s = S.snapshot(me); if (s) { this.state(s); this.on.snapshot(s); } this.k = (this.k || 0) + 1; if (this.k % 2 === 0) for (const id of S.players.keys()) if (id !== me) { const q = S.snapshot(id); if (q) this.net.send(id, { k: 's', ...q }); }
-    if (this.k % 20 === 0) { const b = S.board(); this.on.board(b); this.net.all({ k: 'board', b }); }
+    if (this.k % 20 === 0) { const b = S.board(), w = S.world(); this.on.board(b, w); this.net.all({ k: 'board', b, w }); }
   }
 }

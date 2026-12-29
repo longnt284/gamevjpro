@@ -30,18 +30,20 @@ addEventListener('error',function(e){var t=e.target;if(!t||(t.tagName!=='SCRIPT'
 </section>
 
 <div id="hud" hidden>
-  <div id="board"></div>
+  <div id="left"><div id="board"></div><h3 class="qh">Nhiệm vụ</h3><div id="quests"></div></div>
   <div id="sky"><b id="clock"></b><span id="wx"></span></div>
+  <div id="isle" hidden><i id="isa"></i><div><b id="ist"></b><span id="isd"></span></div></div>
   <div id="feed" aria-live="polite"></div>
   <div id="toast" aria-live="polite"></div>
   <div id="right"><canvas id="mini" width="180" height="180"></canvas><div id="room"></div></div>
-  <div id="card"><div id="chips"></div><div class="who"><i class="elm"></i><i id="el2"></i><b id="sp"></b><span id="kg"></span></div>
+  <div id="card"><div id="perks"></div><div id="chips"></div><div class="who"><i class="elm"></i><i id="el2"></i><b id="sp"></b><span id="kg"></span></div>
     <div class="meter hp"><i id="hp"></i><em id="hpt"></em></div><div class="meter st"><i id="st"></i></div>
     <div class="meter gr"><i id="gr"></i><em id="grt"></em></div>
     <div class="needs"><span class="nd" id="hu"><svg viewBox="0 0 24 24"><path d="M15.5 3a5.5 5.5 0 0 0-5.3 7L5.6 14.600a2.400 2.400 0 1 0 1.500 3 2.400 2.400 0 1 0 3 1.500L14 14.700A5.500 5.500 0 1 0 15.500 3Z"/></svg><i></i></span><span class="nd" id="wa"><svg viewBox="0 0 24 24"><path d="M12 2.500s7 7.600 7 12.100a7 7 0 0 1-14 0c0-4.500 7-12.100 7-12.100Z"/></svg><i></i></span></div></div>
   <div id="acts"><button id="bBite" class="act"><b>Cắn</b><kbd>Chuột trái</kbd></button><button id="sk0" class="act sk"><i class="elm"></i><b id="sn0"></b><kbd>E</kbd><i class="cv" id="sc0"></i><em id="sd0"></em></button><button id="sk1" class="act sk"><i class="elm"></i><b id="sn1"></b><kbd>Q</kbd><i class="cv" id="sc1"></i><em id="sd1"></em></button><button id="sk2" class="act sk"><i class="elm"></i><b id="sn2"></b><kbd>F</kbd><i class="cv" id="sc2"></i><em id="sd2"></em></button></div>
   <div id="tgt" hidden><div><i id="ti"></i><b id="tn"></b></div><div class="meter"><i id="th"></i></div><span id="tv"></span></div>
   <div id="hint"></div>
+  <div id="perk" hidden><h2>Chọn đột biến</h2><div id="perkc"></div></div>
   <div id="evo" hidden><h2>Đủ sức tiến hóa</h2><div id="evoc"></div></div>
   <div id="dead" hidden><h2 id="dt"></h2><p id="dd"></p><button id="again" class="go">Sống lại</button><button id="quit" class="alt">Về màn hình chính</button></div>
   <div id="chat"><div id="log"></div><input id="say" maxlength="100" placeholder="Nhắn cả phòng, Enter để gửi" hidden></div>
@@ -53,11 +55,13 @@ addEventListener('error',function(e){var t=e.target;if(!t||(t.tagName!=='SCRIPT'
   <label>Độ nhạy chuột<input id="sens" type="range" min=".3" max="2.5" step=".1"></label><label class="ck"><input id="snd" type="checkbox"> Âm thanh</label><label class="ck"><input id="gore" type="checkbox"> Hiệu ứng máu</label><label class="ck"><input id="fpsc" type="checkbox"> Hiện số khung hình</label></div>
   <button class="go" id="resume">Chơi tiếp</button><button class="alt" id="exit">Về màn hình chính</button></div></section>
 <section id="help" class="sheet" hidden><div><h2>Cách chơi</h2>
-  <p><b>Luật đảo:</b> con vật nhẹ hơn bạn 6 lần thì nuốt chửng một phát. Ngang cỡ thì phải đánh. Tên màu <span class="g">xanh</span> là nuốt được, <span class="y">vàng</span> là đánh được, <span class="r">đỏ</span> là nó nuốt bạn.</p>
-  <p><b>Lớn lên:</b> ăn đủ thì tiến hóa, mỗi lần chọn một trong ba loài, đủ bốn bậc. Loài ăn cỏ tìm cây có quả đỏ, quả cam.</p>
+  <p><b>Luật đảo:</b> con vật nhẹ hơn bạn 6 lần thì nuốt chửng một phát. Ngang cỡ thì phải đánh. Tên màu <span class="g">xanh</span> là nuốt được, <span class="y">vàng</span> là đánh được, <span class="r">đỏ</span> là to hơn hẳn. Con to chỉ nuốt được bạn khi bạn gần cạn máu, nên thấy máu tụt thì chạy.</p>
+  <p><b>Lớn lên:</b> ăn đủ thì tiến hóa, mỗi lần chọn một trong ba loài, đủ bốn bậc. Loài ăn cỏ tìm cây có quả đỏ, quả cam. Chết thì giữ nguyên loài, chỉ mất nửa phần đang lớn.</p>
+  <p><b>Đột biến:</b> cứ lớn thêm nửa bậc thì được chọn một trong ba đột biến, giữ mãi cả khi chết. Xong ba nhiệm vụ hoặc góp sức hạ trùm cũng được thêm một.</p>
+  <p><b>Sự kiện:</b> cứ khoảng một phút đảo lại có mưa tinh thể, trùm nguyên tố hoặc bão nguyên tố. Mũi tên trên đầu màn hình chỉ đường tới đó. Hạ liên tiếp nhiều con thì lớn nhanh hơn, hạ người đang nặng nhất đảo thì được thưởng.</p>
   <p><b>Đánh nhau:</b> đòn cắn tự bắt con trong tầm trước mặt, vòng ngắm vàng là đã với tới. Mỗi loài có ba chiêu riêng, mang màu hệ của bạn.</p>
   <p><b>Sống sót:</b> giữ no, uống nước ở sông hồ (đứng yên sát mép nước). Nấp trong dương xỉ để khó bị phát hiện.</p>
-  <table><tr><td>W A S D</td><td>Đi</td><td>Shift</td><td>Chạy</td></tr><tr><td>Chuột trái</td><td>Cắn, ăn</td><td>E hoặc chuột phải</td><td>Chiêu một</td></tr><tr><td>Q</td><td>Chiêu hai</td><td>F</td><td>Chiêu ba, mạnh nhất</td></tr><tr><td>Space</td><td>Nhảy (loài nhỏ)</td><td>C</td><td>Nấp, nằm nghỉ</td></tr><tr><td>R</td><td>Gầm</td><td>1, 2, 3</td><td>Chọn loài tiến hóa</td></tr><tr><td>M</td><td>Bản đồ</td><td>Enter</td><td>Chat</td></tr></table>
+  <table><tr><td>W A S D</td><td>Đi</td><td>Shift</td><td>Chạy</td></tr><tr><td>Chuột trái</td><td>Cắn, ăn</td><td>E hoặc chuột phải</td><td>Chiêu một</td></tr><tr><td>Q</td><td>Chiêu hai</td><td>F</td><td>Chiêu ba, mạnh nhất</td></tr><tr><td>Space</td><td>Nhảy (loài nhỏ)</td><td>C</td><td>Nấp, nằm nghỉ</td></tr><tr><td>R</td><td>Gầm</td><td>1, 2, 3</td><td>Chọn loài, đột biến</td></tr><tr><td>M</td><td>Bản đồ</td><td>Enter</td><td>Chat</td></tr></table>
   <h3>Mười một hệ</h3><p>Đánh đúng hệ khắc thì đau gấp rưỡi, đánh sai hệ chỉ còn bảy phần.</p><table id="gel"></table>
   <h3>Phản ứng</h3><p>Con vật đang dính một hệ mà trúng tiếp hệ khác thì nổ phản ứng, đau thêm và lan rộng:</p><p id="gre" class="mut"></p>
   <h3>Cây có phép</h3><p>Cây phát sáng, loài nào cắn cũng được.</p><table id="gfd"></table>

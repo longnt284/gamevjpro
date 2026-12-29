@@ -8,7 +8,9 @@ Game 3D nhiều người chơi trên web: nhập vai khủng long, ăn để ti�
 - 11 hệ nguyên tố khắc chế lẫn nhau. Đánh hai hệ khác nhau lên cùng một con thì nổ phản ứng.
 - Mỗi loài có ba chiêu riêng (E, Q, F). Đòn cắn tự bắt con trong tầm trước mặt.
 - 13 loại cây có phép: tăng sức, hồi máu, tàng hình, khổng lồ, quả nổ, cây bắt mồi và nhiều loại khác.
-- Con nhẹ hơn 6 lần thì bị nuốt chửng. Ngang cỡ thì phải đánh.
+- Con nhẹ hơn 6 lần thì bị nuốt chửng. Ngang cỡ thì phải đánh. Con to không hạ được người chơi khỏe bằng một đòn.
+- 13 đột biến để chọn khi lớn lên, ba nhiệm vụ chạy liên tục, thưởng khi hạ liên tiếp hoặc hạ người nặng nhất đảo.
+- Sự kiện trên đảo: mưa tinh thể, trùm nguyên tố, bão nguyên tố.
 - Thời tiết (nắng, mây, mưa, giông, sương mù, tro núi lửa) và ngày đêm giống nhau cho mọi người chơi.
 - Chơi chung: đảo chung, phòng riêng bằng mã, hoặc một mình. Tối đa 10 người một đảo.
 
@@ -27,6 +29,7 @@ npm run build    # bản để đưa lên Vercel
 | --- | --- |
 | `src/sim.js`, `src/data.js` | Luật chơi, chỉ số loài, trí khôn của thú máy. Không phụ thuộc màn hình |
 | `src/elements.js`, `src/skills.js`, `src/cast.js` | Hệ nguyên tố, bảng chiêu của từng loài, phần tính đòn |
+| `src/saga.js` | Đột biến, nhiệm vụ, sự kiện |
 | `src/fx/` | Hiệu ứng chiêu, hạt, sét, ánh sáng, xử lý hình cuối |
 | `src/session.js`, `src/net/` | Phòng chơi ngang hàng (WebRTC). Người vào sớm nhất giữ thế giới, rời đi thì người kế tiếp thay |
 | `src/world/` | Địa hình, cây cỏ, nước, bầu trời, thời tiết |
@@ -39,6 +42,6 @@ Thử chiêu: mở trang với `?dbg&nolock`, trong bảng điều khiển gõ `
 
 Đo: `node tools/bite-check.mjs` (tỉ lệ cắn trúng), `node tools/newbie.mjs compy` (người mới lớn nhanh cỡ nào).
 
-Độ khó: sửa `NEED`, `SWALLOW` và bảng `SPECIES` trong `src/data.js`.
+Độ khó: sửa `mercy`, `cushion` trong `src/cast.js`, `QUOTA` trong `src/sim.js`, `NEED`, `SWALLOW` và bảng `SPECIES` trong `src/data.js`.
 
 Toàn bộ model, hoa văn và âm thanh do mã trong kho này sinh ra, không dùng tài nguyên của bên thứ ba.
