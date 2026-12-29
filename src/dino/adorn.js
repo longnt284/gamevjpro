@@ -2,7 +2,8 @@
 import * as THREE from 'three'; import { ELEMENTS } from '../elements.js'; import { rng } from '../world/terrain.js'; import { GLOW_PARS, glowU } from '../fx/glow.js';
 const STYLE = { fire: ['flame'], water: ['fin'], volt: ['crystal', 1.15, .5], ice: ['crystal', 1.25, .8], poison: ['bulb'], metal: ['blade'], earth: ['rock'], wind: ['fin'], wood: ['leaf'], dark: ['flame'], light: ['crystal', 1, .42] };
 export const adornU = { uT: { value: 0 } }; const cache = new Map(), mats = new Map(), { sin, cos, PI, max, min, abs } = Math;
-function anchors(def) { // points on the back, each with the bones that move it
+const anch = new Map(), anchors = (def) => { if (!anch.has(def.name)) anch.set(def.name, scan(def)); return anch.get(def.name); };
+function scan(def) { // points on the back, each with the bones that move it
   const g = def.lods[0], p = g.attributes.position, uv = g.attributes.aUv, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, L = def.len, z0 = def.info.zmin + L * .16, z1 = def.info.zmin + L * .8, n = 17, mid = Array(n).fill(null), side = Array(n).fill(null);
   for (let i = 0; i < p.count; i++) { if (uv.getX(i) > .06) continue; const z = p.getZ(i), k = Math.floor(((z - z0) / (z1 - z0)) * n); if (k < 0 || k >= n) continue; const x = p.getX(i), y = p.getY(i); if (abs(x) < L * .02 && (!mid[k] || y > mid[k].y)) mid[k] = { x: 0, y, z, i }; if (x > L * .015) { const s = y + x * .8; if (!side[k] || s > side[k].s) side[k] = { x, y, z, i, s }; } }
   const f = (q) => q && { ...q, b: [0, 1, 2, 3].map((j) => si.getComponent(q.i, j)), w: [0, 1, 2, 3].map((j) => sw.getComponent(q.i, j)) }; return { mid: mid.map(f).filter(Boolean), side: side.map(f).filter(Boolean), L };
