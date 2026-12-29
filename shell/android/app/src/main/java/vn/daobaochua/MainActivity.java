@@ -13,7 +13,7 @@ import android.webkit.WebViewClient;
 
 /** Full-screen window around the web game. It never leaves the game's own address. */
 public class MainActivity extends Activity {
-  private static final String HOST = "SITE_HOST";
+  private static final String HOST = "gamevipro.vercel.app";
   private WebView web;
 
   @Override protected void onCreate(Bundle state) {
