@@ -18,7 +18,7 @@ export class Post {
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, smoothstep(0., 1., gl_FragColor.rgb), .22); }` });
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, smoothstep(0., 1., gl_FragColor.rgb), .14); }` });
   }
   size(w, h, q) {
     this.q = q; w = Math.max(8, w | 0); h = Math.max(8, h | 0); if (this.w === w && this.h === h && this.sq === q) return; this.w = w; this.h = h; this.sq = q; this.free(); const f = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
