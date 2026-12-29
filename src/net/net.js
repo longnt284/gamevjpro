@@ -15,7 +15,8 @@ export class Net {
     if (!('BroadcastChannel' in window)) return; const c = new BroadcastChannel(APP + code), key = uid(); const say = (m, to) => c.postMessage({ f: key, to, m }); c.onmessage = ({ data: d }) => { if (d.to && d.to !== key) return; if (d.m === 'hi') { say('yo', d.f); this.link('tab', d.f, (m) => say(m, d.f)); } else if (d.m === 'yo') this.link('tab', d.f, (m) => say(m, d.f)); else this.recv('tab', d.f, d.m); }; say('hi'); this.links.push(() => c.close());
   }
   rtc(name, mod, code) {
-    const room = mod.joinRoom({ appId: APP, password: code + '#' + APP, rtcConfig: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } }, code), a = room.makeAction('m');
+    const relay = new URLSearchParams(location.search).get('relay'); // tests point this at a local relay
+    const room = mod.joinRoom({ appId: APP, ...(relay && { relayConfig: { urls: [relay] } }), password: code + '#' + APP, rtcConfig: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }] } }, code), a = room.makeAction('m');
     a.onMessage((m, c) => this.recv(name, c.peerId, m)); room.onPeerJoin(({ peerId }) => this.link(name, peerId, (m) => a.send(m, { target: peerId }).catch(() => {}))); room.onPeerLeave(({ peerId }) => this.unlink(name, peerId)); room.onError?.(() => {}); this.links.push(() => room.leave().catch?.(() => {}));
   }
   hello() { return { k: 'hello', id: this.id, age: Math.round(performance.now() - this.born), v: PROTOCOL, n: this.size, name: this.name }; }
