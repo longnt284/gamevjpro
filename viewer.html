@@ -1,0 +1,14 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#556}</style><script type=module>
+import * as THREE from 'three'; import {loadModel,DinoModel} from './src/dino/model.js';
+const Q=new URLSearchParams(location.search), names=(Q.get('n')||'rex').split(','), W=+Q.get('w')||1400,H=+Q.get('h')||700, ang=+(Q.get('a')||35)*Math.PI/180, lod=+(Q.get('l')||0);
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setSize(W,H); document.body.append(r.domElement); r.toneMapping=THREE.ACESFilmicToneMapping; r.shadowMap.enabled=true; r.setClearColor(0x9fb0b8,Q.has('bare')?0:1); if(Q.has('bare'))document.body.style.background='transparent'; r.autoClear=false;
+const cols=+Q.get('c')||Math.ceil(Math.sqrt(names.length)), rows=Math.ceil(names.length/cols); window.err=[]; r.clear();
+for(let i=0;i<names.length;i++){ const d=await loadModel(names[i]); const s=new THREE.Scene(); s.add(new THREE.HemisphereLight(0xcfe0ff,0x5a4a38,1.4)); const L=new THREE.DirectionalLight(0xfff0d8,3.2); const m=new DinoModel(d,+Q.get('coat')||0); s.add(m); m.setLod(lod);
+ if(Q.get('anim')){ const {Gait}=await import('./src/dino/gait.js'); const g=new Gait(m); const [v,t,st]=Q.get('anim').split(',').map(Number); for(let k=0;k<t*30;k++) g.update(1/30,{speed:v,turn:0,bite:st?k/30%1:0}); }
+ const S=d.len; L.position.set(S*.5,S*1.1,S*.6); L.castShadow=true; L.shadow.mapSize.set(2048,2048); const c=L.shadow.camera; c.left=c.bottom=-S*.7;c.right=c.top=S*.7; c.far=S*4; L.shadow.normalBias=S*.002; s.add(L);
+ const g=new THREE.Mesh(new THREE.CircleGeometry(S*2,40).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x6b6a4c})); g.receiveShadow=true; if(!Q.has('bare')) s.add(g);
+ const w=W/cols,h=H/rows; const cam=new THREE.PerspectiveCamera(28,w/h,.01,500); const head=Q.get('z')==='head'; const [hx,hy,hz]=d.info.mouth; const tgt=head?new THREE.Vector3(0,hy+d.info.head*.1,hz-d.info.head*.45):new THREE.Vector3(0,d.info.size[1]*.48,(d.info.zmin+d.info.zmax)/2); const D=head?d.info.head*3.4:Math.max(S*1.75/Math.max(1,w/h*.8),d.info.size[1]*2.4);
+ cam.position.set(tgt.x+Math.cos(ang)*D,tgt.y+D*.16,tgt.z+Math.sin(ang)*D); cam.lookAt(tgt); const x=(i%cols)*w,y=H-(Math.floor(i/cols)+1)*h; r.setViewport(x,y,w,h); r.setScissor(x,y,w,h); r.setScissorTest(true); 
+ await new Promise(q=>setTimeout(q,i?20:900)); r.render(s,cam); }
+document.title='ok';
+</script>

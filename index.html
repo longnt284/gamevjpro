@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Đảo Bạo Chúa: săn, ăn và tiến hóa</title>
+<meta name="description" content="Game 3D nhiều người chơi trên web: nhập vai khủng long, ăn để tiến hóa, lớn nuốt bé.">
+<meta name="theme-color" content="#14201a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta property="og:title" content="Đảo Bạo Chúa"><meta property="og:description" content="Nhập vai khủng long, ăn để tiến hóa, lớn nuốt bé."><meta property="og:image" content="https://gamevipro.vercel.app/cover.jpg">
+</head>
+<body>
+<canvas id="view"></canvas><canvas id="over"></canvas><div id="vig"></div>
+<section id="load"><h1>Đảo Bạo Chúa</h1><p id="loadt">Đang dựng hòn đảo</p><div class="bar"><i id="loadb"></i></div></section>
+
+<section id="menu" hidden>
+  <div class="m-top"><h1>Đảo<br>Bạo Chúa</h1><p>Bắt đầu bé xíu. Ăn để lớn. Con lớn nuốt con bé.</p></div>
+  <form id="mform" class="m-side" autocomplete="off">
+    <label class="f">Tên của bạn<input id="name" maxlength="16" placeholder="Nhập tên" spellcheck="false"></label>
+    <fieldset class="diet"><legend>Chọn nhánh tiến hóa</legend>
+      <label><input type="radio" name="diet" value="meat" checked><span><b>Ăn thịt</b><small>Săn mồi, vồ, cắn. Đích đến: Bạo chúa hoặc Spinosaurus.</small></span></label>
+      <label><input type="radio" name="diet" value="plant"><span><b>Ăn cỏ</b><small>Lì đòn, có giáp và sừng. Đích đến: Ba sừng hoặc Brachiosaurus.</small></span></label>
+    </fieldset>
+    <div class="coats" id="coats" role="radiogroup" aria-label="Màu da"></div>
+    <button type="submit" class="go" id="play">Vào đảo chung</button>
+    <button type="button" class="alt" id="cont" hidden></button>
+    <div class="row"><button type="button" class="alt" id="mk">Tạo phòng riêng</button><button type="button" class="alt" id="jn">Nhập mã phòng</button></div>
+    <div class="row" id="codebox" hidden><input id="code" maxlength="6" placeholder="Mã 5 chữ" spellcheck="false"><button type="button" class="alt" id="codego">Vào</button></div>
+    <div class="row small"><button type="button" id="solo">Chơi một mình</button><button type="button" id="how">Cách chơi</button><button type="button" id="inst">Tải app</button></div>
+  </form>
+  <p id="best"></p>
+</section>
+
+<div id="hud" hidden>
+  <div id="board"></div>
+  <div id="sky"><b id="clock"></b><span id="wx"></span></div>
+  <div id="feed" aria-live="polite"></div>
+  <div id="toast" aria-live="polite"></div>
+  <div id="right"><canvas id="mini" width="180" height="180"></canvas><div id="room"></div></div>
+  <div id="card"><div class="who"><b id="sp"></b><span id="kg"></span></div>
+    <div class="meter hp"><i id="hp"></i><em id="hpt"></em></div><div class="meter st"><i id="st"></i></div>
+    <div class="meter gr"><i id="gr"></i><em id="grt"></em></div>
+    <div class="needs"><span class="nd" id="hu"><svg viewBox="0 0 24 24"><path d="M15.5 3a5.5 5.5 0 0 0-5.3 7L5.6 14.600a2.400 2.400 0 1 0 1.500 3 2.400 2.400 0 1 0 3 1.500L14 14.700A5.500 5.500 0 1 0 15.500 3Z"/></svg><i></i></span><span class="nd" id="wa"><svg viewBox="0 0 24 24"><path d="M12 2.500s7 7.600 7 12.100a7 7 0 0 1-14 0c0-4.500 7-12.100 7-12.100Z"/></svg><i></i></span></div></div>
+  <div id="acts"><button id="bBite" class="act"><b>Cắn</b><kbd>Chuột trái</kbd></button><button id="bSkill" class="act sk"><b id="skn"></b><kbd>E</kbd><i id="skc"></i></button></div>
+  <div id="hint"></div>
+  <div id="evo" hidden><h2>Đủ sức tiến hóa</h2><div id="evoc"></div></div>
+  <div id="dead" hidden><h2 id="dt"></h2><p id="dd"></p><button id="again" class="go">Sống lại</button><button id="quit" class="alt">Về màn hình chính</button></div>
+  <div id="chat"><div id="log"></div><input id="say" maxlength="100" placeholder="Nhắn cả phòng, Enter để gửi" hidden></div>
+  <div id="touch" hidden><div id="stick"><i></i></div><button id="tBite">Cắn</button><button id="tSkill"></button><button id="tJump">Nhảy</button><button id="tRun">Chạy</button><button id="tHide">Nấp</button><button id="tRoar">Gầm</button><button id="tMenu" aria-label="Tạm dừng">II</button></div>
+</div>
+<section id="map" hidden><canvas id="big" width="900" height="900"></canvas><p>Vàng là bạn, trắng là người chơi khác. Bấm M để đóng.</p></section>
+<section id="pause" class="sheet" hidden><div><h2>Tạm dừng</h2><p id="pr"></p><div class="opts">
+  <label>Đồ họa<select id="q"><option value="auto">Tự động</option><option value="0">Nhẹ</option><option value="1">Vừa</option><option value="2">Đẹp</option></select></label>
+  <label>Độ nhạy chuột<input id="sens" type="range" min=".3" max="2.5" step=".1"></label><label class="ck"><input id="snd" type="checkbox"> Âm thanh</label><label class="ck"><input id="gore" type="checkbox"> Hiệu ứng máu</label><label class="ck"><input id="fpsc" type="checkbox"> Hiện số khung hình</label></div>
+  <button class="go" id="resume">Chơi tiếp</button><button class="alt" id="exit">Về màn hình chính</button></div></section>
+<section id="help" class="sheet" hidden><div><h2>Cách chơi</h2>
+  <p><b>Luật đảo:</b> con vật nhẹ hơn bạn 6 lần thì nuốt chửng một phát. Ngang cỡ thì phải đánh. Tên màu <span class="g">xanh</span> là nuốt được, <span class="y">vàng</span> là đánh được, <span class="r">đỏ</span> là nó nuốt bạn.</p>
+  <p><b>Lớn lên:</b> ăn đủ thì tiến hóa và chọn loài mới, bốn bậc. Nhánh ăn cỏ tìm cây có quả đỏ, quả cam.</p>
+  <p><b>Sống sót:</b> giữ no, uống nước ở sông hồ (đứng yên sát mép nước). Nấp trong dương xỉ để khó bị phát hiện.</p>
+  <table><tr><td>W A S D</td><td>Đi</td><td>Shift</td><td>Chạy</td></tr><tr><td>Chuột trái</td><td>Cắn, ăn</td><td>E hoặc chuột phải</td><td>Chiêu của loài</td></tr><tr><td>Space</td><td>Nhảy (loài nhỏ)</td><td>C</td><td>Nấp, nằm nghỉ</td></tr><tr><td>R</td><td>Gầm</td><td>1, 2</td><td>Chọn loài tiến hóa</td></tr><tr><td>M</td><td>Bản đồ</td><td>Enter</td><td>Chat</td></tr></table>
+  <button class="go" data-close>Đã hiểu</button></div></section>
+<section id="app" class="sheet" hidden><div><h2>Tải app về máy</h2><p>Bản trên web đã đủ nhanh. Nếu muốn có biểu tượng riêng, chọn một cách:</p>
+  <button class="go" id="pwa">Cài ngay từ trình duyệt</button><p id="pwat" class="mut"></p>
+  <div class="row"><a class="alt" id="dlw" href="download/DaoBaoChua-Windows.exe" download>Windows (.exe)</a><a class="alt" id="dla" href="download/DaoBaoChua-Android.apk" download>Android (.apk)</a></div>
+  <p class="mut">File .exe và .apk chưa có chữ ký nhà phát hành nên máy sẽ hỏi lại một lần trước khi mở.</p><button class="alt" data-close>Đóng</button></div></section>
+<div id="fps" hidden></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

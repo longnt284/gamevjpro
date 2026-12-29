@@ -1,0 +1,9 @@
+node_modules
+dist
+.DS_Store
+*.log
+__pycache__
+shell/windows/target
+shell/android/.gradle
+shell/android/**/build
+.vercel

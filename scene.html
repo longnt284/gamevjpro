@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf8><style>body{margin:0}</style><script type=module>
+import * as THREE from 'three'; import {Terrain,plant} from './src/world/terrain.js'; import {Land,Water,loadTextures,wind} from './src/world/land.js'; import {Plants} from './src/world/plants.js'; import {Sky} from './src/world/sky.js'; import {loadModel,DinoModel} from './src/dino/model.js'; import {Gait} from './src/dino/gait.js'; import {DAY} from './src/world/clock.js';
+const Q=new URLSearchParams(location.search), g=(k,d)=>+(Q.get(k)??d); const W=innerWidth,H=innerHeight; const r=new THREE.WebGLRenderer({antialias:true}); r.setSize(W,H); document.body.append(r.domElement); r.toneMapping=THREE.ACESFilmicToneMapping; r.shadowMap.enabled=true; 
+const scene=new THREE.Scene(); const man=new THREE.LoadingManager(); const ready=new Promise(q=>man.onLoad=q); const tex=loadTextures(man); await ready; const T=new Terrain(), P=plant(T); const sky=new Sky(scene,tex.noise); const land=new Land(scene,T,tex), water=new Water(scene,T,tex,sky), pl=new Plants(scene,T,P,tex,r);
+const x=g('x',-60),z=g('z',150), y=T.height(x,z), a=g('a',0); const sp=Q.get('sp')||'rex'; const def=await loadModel(sp); const m=new DinoModel(def); m.position.set(x,y,z); m.rotation.y=g('ry',a+2.4); scene.add(m); const gt=new Gait(m); for(let i=0;i<40;i++)gt.update(.033,{speed:g('v',3)}); const D=def.len*g('d',1.1);
+const cam=new THREE.PerspectiveCamera(55,W/H,.08,2600); cam.position.set(x-Math.sin(a)*D,Math.max(T.height(x-Math.sin(a)*D,z-Math.cos(a)*D)+.3,y+def.info.size[1]*g('h',1.1)),z-Math.cos(a)*D); cam.lookAt(x,y+def.info.size[1]*.75,z);
+const time=g('slot',0)*110+60+((( (g('t',.45)-.3-(g('slot',0)*110+60)/DAY)%1+1)%1)*DAY)*0; const {default:_}= {default:0}; 
+sky.setShadow(Math.max(18,def.len*3.2)); if(Q.get('t')) { const s0=sky.update.bind(sky); } wind.uT.value=5; wind.uFocus.value.set(x,z,def.len,def.len*.25);
+const tt=g('T',100); for(let i=0;i<g('n',30);i++) sky.update(.1,tt+i*.1,cam,m.position,def.info.size[1]); wind.uWet.value=sky.env.wet; pl.update(cam.position,m.position,def.info.size[1]); land.update(cam.position); water.update(cam.position); await new Promise(q=>setTimeout(q,500)); r.render(scene,cam); r.render(scene,cam);
+console.log(JSON.stringify(r.info.render), sky.env.day.toFixed(2), sky.env.W.name); document.title='ok';
+</script>
