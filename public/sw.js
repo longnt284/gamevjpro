@@ -1,5 +1,5 @@
 // Pages come from the network first (so friends always share one version); art and code are kept for offline play.
-const C = 'dbc-1';
+const C = 'dbc-2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== C).map((x) => caches.delete(x)))).then(() => clients.claim())));
 self.addEventListener('fetch', (e) => {

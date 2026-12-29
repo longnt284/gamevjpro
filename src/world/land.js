@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { HALF, STEP, N, biome, noise } from './terrain.js';
+import { HALF, STEP, N, biome, noise } from './terrain.js'; import { GLOW_PARS, glowU } from '../fx/glow.js';
 
 export function loadTextures(manager) {
   const L = new THREE.TextureLoader(manager), T = {}; const get = (n, srgb, rep = true) => { const t = L.load(`tex/${n}.webp`); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; T[n] = t; };
@@ -10,12 +10,12 @@ export const wind = { uT: { value: 0 }, uWind: { value: .3 }, uWet: { value: 0 }
 export class Land {
   constructor(scene, terrain, tex) {
     this.T = terrain; this.group = new THREE.Group(); this.group.name = 'land'; scene.add(this.group); const mat = (this.mat = new THREE.MeshStandardMaterial({ roughness: 1 }));
-    const U = { tA: { value: tex.moss }, tB: { value: tex.mud }, tC: { value: tex.rock }, tD: { value: tex.sand }, nA: { value: tex.moss_n }, nB: { value: tex.mud_n }, nC: { value: tex.rock_n }, nD: { value: tex.sand_n }, tNoise: { value: tex.noise }, ...wind };
+    const U = { tA: { value: tex.moss }, tB: { value: tex.mud }, tC: { value: tex.rock }, tD: { value: tex.sand }, nA: { value: tex.moss_n }, nB: { value: tex.mud_n }, nC: { value: tex.rock_n }, nD: { value: tex.sand_n }, tNoise: { value: tex.noise }, ...wind, ...glowU };
     mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U);
       s.vertexShader = 'attribute vec4 aB; varying vec4 vB; varying vec3 vP; varying vec3 vN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vB = aB; vP = (modelMatrix * vec4(position, 1.)).xyz; vN = normal;');
       s.fragmentShader = /* glsl */`varying vec4 vB; varying vec3 vP; varying vec3 vN; uniform sampler2D tA, tB, tC, tD, nA, nB, nC, nD, tNoise; uniform float uWet, uT; vec3 gN; float gR;
-      ` + s.fragmentShader.replace('#include <color_fragment>', /* glsl */`{
+      ${GLOW_PARS}` + s.fragmentShader.replace('#include <color_fragment>', /* glsl */`{
         vec2 p = vP.xz; float dist = length(vP - cameraPosition); vec3 ns = texture2D(tNoise, p * .013).rgb; vec3 nf = texture2D(tNoise, p * .09).rgb; vec3 n = normalize(vN); float far = smoothstep(25., 120., dist);
         vec4 w; w.z = smoothstep(.80, .66, n.y + (nf.r - .5) * .16) + smoothstep(.72, .9, vB.z); float dry = smoothstep(.35, .65, vB.x + (ns.g - .5) * .5), shore = smoothstep(1.5, .35, vP.y + (ns.r - .5) * 1.6); w.w = max(dry, shore * .9) * (1. - w.z); w.y = (smoothstep(.52, .66, ns.b + vB.y * .22 + (nf.g - .5) * .3) * .85 + smoothstep(.2, .7, vB.z)) * (1. - w.z) * (1. - w.w); w = clamp(w, 0., 1.); w.x = max(0., 1. - w.y - w.z - w.w);
         // each layer: near tiling blended with a rotated far tiling, so no pattern shows
@@ -26,7 +26,7 @@ export class Land {
         vec3 c = LAY(tA).rgb * w.x + LAY(tB).rgb * w.y + mix(texture2D(tC, ra), texture2D(tC, ra * .23), bl).rgb * w.z + LAY(tD).rgb * w.w; vec2 nn = hA.xy * w.x + hB.xy * w.y + hC.xy * w.z + hD.xy * w.w - .5;
         c = mix(c, c * vec3(1.18, .82, .6), smoothstep(.3, .8, vB.x) * w.z); c *= mix(vec3(1.), vec3(.30, .27, .28), smoothstep(.12, .75, vB.z + (ns.g - .5) * .5)); c *= .74 + .52 * ns.r; c *= mix(1., .82 + .36 * nf.b, .7); c = mix(c, c * vec3(.86, 1.08, .8), vB.w * w.x);
         float wetl = smoothstep(.9, -.1, vP.y), pud = smoothstep(.56, .7, texture2D(tNoise, p * .031).g) * uWet * step(.93, n.y) * (w.x * .5 + w.y + w.w * .4); float W = max(max(uWet * .72, wetl), pud); c *= 1. - W * .46; gR = mix(.96 - w.z * .12, .36, W * .75); gR = mix(gR, .06, pud);
-        float k = mix(1.5, .5, far) * (1. - pud); gN = normalize(n + vec3(nn.x, 0., nn.y) * k * 1.6); diffuseColor.rgb = c; }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);');
+        float k = mix(1.5, .5, far) * (1. - pud); gN = normalize(n + vec3(nn.x, 0., nn.y) * k * 1.6); diffuseColor.rgb = c; }`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * glowAt(vP, gN);');
     };
     this.build();
   }

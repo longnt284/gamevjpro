@@ -18,7 +18,7 @@ export class Gait {
     this.closed = -.085;
   }
   /** kind: bite | swipe | slam | roar | hurt | eat | leap | headbutt | tail */
-  play(kind, dur) { this.act = { kind, t: 0, d: dur || { bite: .42, swipe: .5, slam: .8, roar: 1.7, hurt: .3, eat: .7, leap: .7, headbutt: .5, tail: .65, spit: .5 }[kind] || .5 }; }
+  play(kind, dur) { this.act = { kind, t: 0, d: dur || { bite: .42, swipe: .5, slam: .8, roar: 1.7, hurt: .3, eat: .7, leap: .7, headbutt: .55, tail: .7, spit: .5, breath: 1.9 }[kind] || .5 }; }
   update(dt, o) {
     const B = this.m.bone, H = this.H; this.t += dt; const t = this.t;
     this.v = damp(this.v, o.speed || 0, 9, dt); const v = abs(this.v), fr = v / sqrt(9.8 * H), run = clamp((fr - .55) / 1.3, 0, 1), go = clamp(fr / .12, 0, 1);
@@ -42,6 +42,7 @@ export class Gait {
           case 'slam': aUp = wind * .28 - hit * .06; aP = -wind * .38 + hit * .1; aN = -wind * .2; aJ = hump * .2; break;
           case 'roar': aJ = smooth(clamp(k * 5, 0, 1)) * smooth(clamp((1 - k) * 4, 0, 1)) * (.62 + .05 * sin(t * 40)); aN = -.16 * hump; aP = -.05 * hump; aHY = sin(k * 9) * .22 * hump; break;
           case 'hurt': aHY = hump * .3; aRoll = hump * .08; aJ = hump * .35; break;
+          case 'breath': { const o = smooth(clamp(k * 6, 0, 1)) * smooth(clamp((1 - k) * 5, 0, 1)); aJ = o * (.6 + .03 * sin(t * 50)); aN = -o * .12 + sin(k * 7) * .05; aHY = sin(k * 7.5) * .24 * o; aP = -o * .05; break; }
           case 'spit': aJ = hump * .45; aN = -wind * .5 + hit * .4; break;
           case 'leap': aP = -hump * .2; aJ = hump * .5; break;
         }

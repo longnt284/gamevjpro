@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { dinoMaterial } from './material.js';
+import { dinoMaterial } from './material.js'; import { adornment, adornMaterial } from './adorn.js'; import { ELEMENTS } from '../elements.js';
+const COL = ELEMENTS.map((e) => [e.main, e.hot, e.deep].map((h) => new THREE.Color(h)));
 
 const cache = new Map(), mats = new Map();
 export const loadModel = (name) => {
@@ -26,19 +27,21 @@ export const allMaterials = () => mats.values();
 /** One animal in the scene: three levels of detail over a single skeleton. */
 export class DinoModel extends THREE.Group {
   constructor(def, coat = 0) {
-    super(); this.def = def; this.name = def.name; this.hurt = 0; this.mine = 0;
+    super(); this.def = def; this.name = def.name; this.hurt = 0; this.mine = 0; this.elem = -1; this.ghost = 0; this.tint = new THREE.Vector4(); this.extra = null;
     this.bone = {}; const list = def.bones.map((b) => { const o = new THREE.Bone(); o.name = b.name; o.position.copy(b.pos); this.bone[b.name] = o; return o; });
     def.bones.forEach((b, i) => (b.parent < 0 ? this.add(list[i]) : list[b.parent].add(list[i])));
     this.skeleton = new THREE.Skeleton(list, def.inverses); this.mat = material(def.name, coat, def.len);
     this.meshes = def.lods.map((g, i) => {
       const m = new THREE.SkinnedMesh(g, this.mat); m.bind(this.skeleton, new THREE.Matrix4()); m.castShadow = true; m.receiveShadow = i === 0; m.visible = i === 0; m.boundingSphere = g.boundingSphere; m.computeBoundingSphere = () => {};
-      m.onBeforeRender = () => { const u = this.mat.userData.u; if (u.uHurt.value !== this.hurt || u.uMine.value !== this.mine) { u.uHurt.value = this.hurt; u.uMine.value = this.mine; this.mat.uniformsNeedUpdate = true; } };
+      m.onBeforeRender = () => { const u = this.mat.userData.u, t = this.tint, e = this.elem; if (u.uHurt.value !== this.hurt || u.uMine.value !== this.mine || u.uGhost.value !== this.ghost || this.mat.userData.el !== e || !u.uTint.value.equals(t)) { u.uHurt.value = this.hurt; u.uMine.value = this.mine; u.uGhost.value = this.ghost; u.uTint.value.copy(t); this.mat.userData.el = e; if (e >= 0) { u.cEl.value.copy(COL[e][0]); u.cEh.value.copy(COL[e][1]); u.cEd.value.copy(COL[e][2]); } u.uEl.value = e >= 0 ? 1 : 0; this.mat.uniformsNeedUpdate = true; } };
       this.add(m); return m;
     });
     this.lod = 0;
     // world-space rest position of every bone, handy for the gait solver
     this.rest = {}; def.bones.forEach((b) => { this.rest[b.name] = b.pos.clone().add(b.parent < 0 ? new THREE.Vector3() : this.rest[def.bones[b.parent].name]); });
   }
-  setLod(i) { if (i === this.lod) return; this.lod = i; this.meshes.forEach((m, j) => { m.visible = j === i; }); }
+  /** give it an element: glowing veins from the shader, and growths along the back */
+  setElement(e) { if (e === this.elem) return; this.elem = e; if (this.extra) { this.remove(this.extra); this.extra = null; } if (e >= 0) { const m = (this.extra = new THREE.SkinnedMesh(adornment(this.def, e), adornMaterial(e))); m.bind(this.skeleton, new THREE.Matrix4()); m.boundingSphere = this.def.lods[0].boundingSphere; m.computeBoundingSphere = () => {}; m.visible = this.lod < 2; m.renderOrder = m.material.transparent ? 3 : 0; this.add(m); } }
+  setLod(i) { if (i === this.lod) return; this.lod = i; this.meshes.forEach((m, j) => { m.visible = j === i; }); if (this.extra) this.extra.visible = i < 2; }
   free() { this.skeleton.dispose(); }
 }

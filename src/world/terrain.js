@@ -40,24 +40,37 @@ export class Terrain {
 }
 
 // ---- what grows where: same list for everybody -------------------------------------
-export const TREE = { araucaria: 0, redwood: 1, treefern: 2, cycad: 3, ginkgo: 4, rock: 5, log: 6 };
-export const FOOD = [ // plants that can be eaten
-  { name: 'Dương xỉ non', value: 1.6, min: 0, regrow: 55, r: .7 }, { name: 'Tuế có nón', value: 7, min: 0, regrow: 80, r: 1.1 }, { name: 'Bạch quả non', value: 32, min: 150, regrow: 100, r: 1.6 }];
+export const TREE = { araucaria: 0, redwood: 1, treefern: 2, cycad: 3, ginkgo: 4, rock: 5, log: 6, calamite: 7, palm: 8, scaletree: 9 };
+/** plants that can be eaten. fx = what it does besides feeding; min = weight needed to reach it */
+const f = (name, value, regrow, r, o = {}) => ({ name, value, regrow, r, min: 0, ...o });
+export const FOOD = [
+  f('Dương xỉ non', 1.6, 45, .7), f('Tuế có nón', 7, 70, 1.1), f('Bạch quả non', 32, 90, 1.6, { min: 150 }), f('Nấm thịt', 4, 60, .6, { any: 1 }),
+  f('Hoa Dung Nham', 3, 90, .8, { fx: 'rage', dur: 14, tip: 'Đòn mạnh thêm 35%', col: 0xff5a1e }), f('Nấm Lam', 3, 80, .8, { fx: 'heal', tip: 'Hồi 40% máu, hết độc và cháy', col: 0x3fc4ff }),
+  f('Dương Xỉ Gió', 3, 80, .9, { fx: 'speed', dur: 13, tip: 'Chạy nhanh thêm 35%', col: 0x7dffd0 }), f('Tuế Thép', 4, 90, 1, { fx: 'armor', dur: 14, tip: 'Đỡ 45% sát thương', col: 0xc4d4e4 }),
+  f('Quả Gai', 3, 90, .9, { fx: 'thorn', dur: 16, tip: 'Kẻ cắn bạn bị độc và dội đòn', col: 0xa8e838 }), f('Sen Hồ', 3, 80, 1, { fx: 'water', tip: 'Hết khát, gột sạch hiệu ứng xấu', col: 0xff9ad0 }),
+  f('Hoa Sét', 3, 110, .8, { fx: 'reset', tip: 'Cả ba chiêu hồi ngay', col: 0xffe23a }), f('Nấm Đêm', 3, 100, .8, { fx: 'hide', dur: 10, tip: 'Tàng hình, thú không thấy bạn', col: 0x9a4bff }),
+  f('Dâu Khổng Lồ', 6, 120, 1, { fx: 'giant', dur: 14, tip: 'To thêm 25%', col: 0xff3a5e }), f('Quả Nổ', 0, 70, .9, { fx: 'boom', tip: 'Đánh vào là nổ, dụ địch lại gần', col: 0xff7a1a }),
+  f('Cây Bắt Mồi', 30, 120, 1.1, { fx: 'trap', min: 60, tip: 'Trói con nào đi ngang, con to ăn được', col: 0xd02848 }), f('Hoa Nguyên Tố', 4, 120, .9, { fx: 'dual', dur: 45, tip: 'Thêm một hệ nữa trong 45 giây', col: 0xffffff }),
+  f('Cây Trường Sinh', 0, 200, 1.3, { fx: 'grow', tip: 'Lớn vọt lên một đoạn', col: 0xffd24a }),
+];
 export function plant(t, seed = 5) {
   const R = rng(seed), trees = [], food = [], ok = (x, z, lo, sl) => t.height(x, z) > lo && t.slope(x, z) < sl;
-  for (let k = 0; k < 11000 && trees.length < 3600; k++) {
-    const x = (R() * 2 - 1) * 560, z = (R() * 2 - 1) * 560, q = R(), s = R(), rot = R() * 6.283, b = biome(x, z); if (!ok(x, z, .7, .75)) continue; const h = t.height(x, z); let ty;
+  for (let k = 0; k < 16000 && trees.length < 5200; k++) {
+    const x = (R() * 2 - 1) * 560, z = (R() * 2 - 1) * 560, q = R(), s = R(), rot = R() * 6.283, v = R(), b = biome(x, z); if (!ok(x, z, .7, .75)) continue; const h = t.height(x, z); let ty;
     if (q > .93) ty = TREE.rock; else if (b.ash > .5) { if (q < .1) ty = TREE.log; else continue; }
-    else if (b.dry > .5) { if (q < .1) ty = TREE.araucaria; else if (q < .32) ty = TREE.cycad; else continue; }
-    else if (b.wet > .45) { if (q < .4) ty = TREE.treefern; else if (q < .55) ty = TREE.redwood; else if (q < .6) ty = TREE.log; else if (q < .72) ty = TREE.cycad; else continue; }
-    else if (b.forest > q * .95) ty = q < .3 ? TREE.redwood : q < .52 ? TREE.araucaria : q < .72 ? TREE.treefern : q < .82 ? TREE.ginkgo : q < .87 ? TREE.log : TREE.cycad;
-    else if (q < .05) ty = TREE.araucaria; else if (q < .1) ty = TREE.cycad; else continue;
-    if (h < 1.2 && ty !== TREE.treefern && ty !== TREE.rock) continue;
-    const sc = [.75 + s * .7, .7 + s * .75, .7 + s * .7, .7 + s * .7, .75 + s * .6, .4 + s * s * 2.4, .8 + s * .5][ty], r = [.55, .75, .28, .35, .4, .95, .3][ty] * sc; trees.push({ ty, x, z, y: h, s: sc, rot, r });
+    else if (b.dry > .5) { if (q < .1) ty = TREE.araucaria; else if (q < .28) ty = TREE.cycad; else if (q < .4) ty = TREE.palm; else continue; }
+    else if (b.wet > .45) { if (q < .3) ty = TREE.treefern; else if (q < .5) ty = TREE.calamite; else if (q < .6) ty = TREE.scaletree; else if (q < .65) ty = TREE.log; else if (q < .76) ty = TREE.palm; else continue; }
+    else if (b.forest > q * .95) ty = q < .26 ? TREE.redwood : q < .42 ? TREE.araucaria : q < .5 ? TREE.scaletree : q < .68 ? TREE.treefern : q < .78 ? TREE.ginkgo : q < .82 ? TREE.log : q < .9 ? TREE.calamite : TREE.cycad;
+    else if (q < .05) ty = TREE.araucaria; else if (q < .09) ty = TREE.palm; else if (q < .15) ty = TREE.cycad; else if (h < 2.2 && q < .5) ty = TREE.calamite; else continue;
+    if (h < 1.2 && ty !== TREE.treefern && ty !== TREE.rock && ty !== TREE.calamite) continue;
+    const sc = [.75 + s * .7, .7 + s * .75, .7 + s * .7, .7 + s * .7, .75 + s * .6, .4 + s * s * 2.4, .8 + s * .5, .7 + s * .7, .7 + s * .7, .75 + s * .6][ty], r = [.55, .75, .28, .35, .4, .95, .3, .22, .3, .5][ty] * sc; trees.push({ ty, x, z, y: h, s: sc, rot, r });
   }
-  for (let k = 0; k < 9000 && food.length < 1500; k++) {
-    const x = (R() * 2 - 1) * 540, z = (R() * 2 - 1) * 540, q = R(), b = biome(x, z); if (!ok(x, z, .6, .6) || b.ash > .6 || (b.dry > .6 && q > .3)) continue;
-    const ty = q < .56 ? 0 : q < .84 ? 1 : 2; food.push({ id: food.length, ty, x, z, y: t.height(x, z), rot: R() * 6.283, s: .85 + R() * .4 });
+  for (let k = 0; k < 26000 && food.length < 5200; k++) {
+    const x = (R() * 2 - 1) * 545, z = (R() * 2 - 1) * 545, q = R(), w = R(), rot = R() * 6.283, s = .85 + R() * .4, b = biome(x, z); if (!ok(x, z, .3, .6)) continue; const h = t.height(x, z); let ty;
+    if (b.ash > .5) { if (q < .12) ty = 4; else if (q < .16) ty = 13; else if (q < .19) ty = 15; else continue; }
+    else if (h < 1.1) { if (q < .3) ty = 9; else if (q < .4) ty = 5; else if (q < .5) ty = 14; else continue; }
+    else if (q < .4) ty = b.dry > .6 ? (w < .4 ? 1 : 0) : 0; else if (q < .56) ty = 1; else if (q < .63) ty = 2; else if (q < .73) ty = 3; else if (q < .985) ty = b.dry > .5 ? [7, 10, 13, 8, 4, 7][floor(w * 6)] : b.wet > .45 ? [14, 5, 9, 11, 8, 14][floor(w * 6)] : b.forest > .5 ? [11, 5, 12, 8, 14, 13][floor(w * 6)] : [6, 10, 12, 13, 6, 5][floor(w * 6)]; else ty = w < .72 ? 15 : 16;
+    food.push({ id: food.length, ty, x, z, y: h, rot, s });
   }
   return { trees, food };
 }

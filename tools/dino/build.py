@@ -48,7 +48,7 @@ class Beast:
     def plate(self, base, up, fwd, h, w, th, mat=HORN, bone=None, mirror=False, lod=2, accent=1, lean=0., shape='kite'):
         """a flat, lens-shaped plate; used for back plates and feathers"""
         base, up, fwd = A(base, float), norm(A([up], float))[0], norm(A([fwd], float))[0]
-        side = np.cross(up, fwd); m = 7; g = np.linspace(-1, 1, 5)
+        side = np.cross(up, fwd); m = 4 if shape == 'feather' else 7; k = 3 if shape == 'feather' else 5; g = np.linspace(-1, 1, k)
         V, N, Uu = [], [], []
         for sgn in (1, -1):
             for i, t in enumerate(np.linspace(0, 1, m)):
@@ -59,8 +59,8 @@ class Beast:
         F = []
         for s0 in (0, 1):
             for i in range(m - 1):
-                for j in range(4):
-                    p = s0 * m * 5 + i * 5 + j; q = [[p, p + 1, p + 5], [p + 1, p + 6, p + 5]]
+                for j in range(k - 1):
+                    p = s0 * m * k + i * k + j; q = [[p, p + 1, p + k], [p + 1, p + k + 1, p + k]]
                     F += [a if s0 else a[::-1] for a in q]
         V = A(V)
         fn = np.cross(V[F[0][1]] - V[F[0][0]], V[F[0][2]] - V[F[0][0]])
