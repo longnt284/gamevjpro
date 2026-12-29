@@ -76,7 +76,7 @@ export class Plants {
   setEaten(id, back) { back ? this.eaten.delete(id) : this.eaten.add(id); this.dirty = true; }
   /** fade out trees that stand between the camera and the player is not needed: the camera keeps clear of trunks */
   update(cam, focus, size) {
-    const far = 620, q = size > 6 ? 1.25 : 1; if (this.pos.distanceTo(cam) > 7 || this.dirty) {
+    const far = 620, q = 1; if (this.pos.distanceTo(cam) > 7 || this.dirty) {
       this.pos.copy(cam); this.dirty = false; const n2 = (this.near * q) ** 2; for (const t of Object.values(this.types)) { t.near.begin(); t.far.begin(); } this.rocks.begin(); this.logs.begin();
       for (const t of this.trees) { const dx = t.x - cam.x, dz = t.z - cam.z, d = dx * dx + dz * dz; if (d > far * far) continue; if (t.ty === TREE.rock) { if (d < 200 * 200) this.rocks.put(t.x, t.y - .15 * t.s, t.z, t.s, t.rot); } else if (t.ty === TREE.log) { if (d < 150 * 150) this.logs.put(t.x, t.y, t.z, t.s, t.rot); } else { const y = this.types[t.ty]; if (d < n2 * (t.ty === TREE.cycad ? .4 : 1)) y.near.put(t.x, t.y, t.z, t.s, t.rot); else if (t.ty !== TREE.cycad || d < 170 * 170) y.far.put(t.x, t.y, t.z, t.s, t.rot); } }
       for (const t of Object.values(this.types)) { t.near.end(); t.far.end(); } this.rocks.end(); this.logs.end();
@@ -86,10 +86,10 @@ export class Plants {
   }
   scatter(c, size) {
     // undergrowth: denser and closer for small animals, sparser and wider for giants
-    const k = size > 9 ? 1.9 : size > 5 ? 1.45 : 1, st = (1.55 * k) / this.density, R = this.fernR * (size > 5 ? 1.5 : 1), i0 = floor((c.x - R) / st), i1 = floor((c.x + R) / st), j0 = floor((c.z - R) / st), j1 = floor((c.z + R) / st), T = this.T; this.fern.begin(); this.horse.begin(); const ks = k * 1000 | 0;
+    const k = size > 7 ? 2.1 : size > 3.6 ? 1.7 : size > 2 ? 1.25 : 1, st = (1.55 * k) / this.density, R = this.fernR * (size > 3.6 ? 1.35 : 1), i0 = floor((c.x - R) / st), i1 = floor((c.x + R) / st), j0 = floor((c.z - R) / st), j1 = floor((c.z + R) / st), T = this.T; this.fern.begin(); this.horse.begin(); const ks = k * 1000 | 0;
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
       const h1 = hash(i, j, 11 + ks), x = (i + hash(i, j, 12)) * st, z = (j + hash(i, j, 13)) * st, d = hypot(x - c.x, z - c.z); if (d > R || (d > R * .55 && h1 > 1.55 - d / R)) continue; const y = T.height(x, z); if (y < -.35) continue; const b = this.bio(x, z), s = hash(i, j, 14);
-      if (y < .9) { if (h1 < .4 * (1 - b.dry * .7)) this.horse.put(x, y - .05, z, .75 + s * .8, h1 * 40); continue; } if (T.slope(x, z) > .65) continue; const dens = (.2 + b.forest * .62 + b.wet * .35) * (1 - b.dry * .82) * (1 - b.ash); if (h1 > dens) continue; if (b.wet > .5 && s < .3) this.horse.put(x, y - .05, z, .8 + s * 1.2, h1 * 40); else this.fern.put(x, y, z, .55 + s * .95, h1 * 60, .5 + s * .9);
+      if (y < .9) { if (h1 < .4 * (1 - b.dry * .7)) this.horse.put(x, y - .05, z, .75 + s * .8, h1 * 40); continue; } if (T.slope(x, z) > .65) continue; const dens = (.2 + b.forest * .62 + b.wet * .35) * (1 - b.dry * .82) * (1 - b.ash); if (h1 > dens) continue; if (b.wet > .5 && s < .3) this.horse.put(x, y - .05, z, .8 + s * 1.2, h1 * 40); else this.fern.put(x, y, z, .55 + s * .95, h1 * 60, (.5 + s * .9) * (k > 1.5 ? 1.25 : 1));
     } this.fern.end(); this.horse.end();
   }
   bio(x, z) { const k = (floor(x / 6) + 300) * 1000 + floor(z / 6) + 300, m = (this.bc ??= new Map()); let v = m.get(k); if (!v) m.set(k, (v = biome(floor(x / 6) * 6 + 3, floor(z / 6) * 6 + 3))); return v; }
