@@ -52,7 +52,7 @@ const COLOR_F = /* glsl */`
   else { float u = vMat.y; col = mix(mix(B, A, vCol.a), D, smoothstep(.45, .8, sin(u * 22.) * .5 + .5) * .7) * (.7 + .5 * dn(vec3(u * 60., q.yz * 300.))); dRough = .8; }
   diffuseColor.rgb = col * mix(.35, 1., ao); dEmit += col * uMine * ao;
   dEmit += cEl * rim * uEl * .28; diffuseColor.rgb = mix(diffuseColor.rgb, uTint.rgb, uTint.a); dEmit += uTint.rgb * uTint.a * (.12 + rim * .5);
-  dEmit += vec3(1., .85, .75) * uHurt * .55; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75, .05, .03), uHurt * .4);
+  dEmit += vec3(1., .8, .68) * uHurt * uHurt * (.12 + rim * .5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.75, .05, .03), uHurt * .4);
   if (uGhost > 0.) { float dz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (dz > .5 + rim * .5 - (uGhost - 1.) * .3) discard; if (uGhost < 1.5) { diffuseColor.rgb = cEd * .3; dEmit = mix(cEl, cEh, rim) * (.3 + rim * 1.6); } }
 }
 `;
