@@ -12,6 +12,7 @@ Game 3D nhiều người chơi trên web: nhập vai khủng long, ăn để ti�
 - 13 đột biến để chọn khi lớn lên, ba nhiệm vụ chạy liên tục, thưởng khi hạ liên tiếp hoặc hạ người nặng nhất đảo.
 - Sự kiện trên đảo: mưa tinh thể, trùm nguyên tố, bão nguyên tố.
 - Thời tiết (nắng, mây, mưa, giông, sương mù, tro núi lửa) và ngày đêm giống nhau cho mọi người chơi.
+- Đấu trường 5 phút: tám khủng long trưởng thành trong một vòng đấu, nặng như nhau, có xếp hạng. Thiếu người thì máy vào thay. Mã phòng đấu bắt đầu bằng DT và dài 6 chữ.
 - Chơi chung: đảo chung, phòng riêng bằng mã, hoặc một mình. Tối đa 10 người một đảo.
 
 ## Chạy trên máy
@@ -30,6 +31,7 @@ npm run build    # bản để đưa lên Vercel
 | `src/sim.js`, `src/data.js` | Luật chơi, chỉ số loài, trí khôn của thú máy. Không phụ thuộc màn hình |
 | `src/elements.js`, `src/skills.js`, `src/cast.js` | Hệ nguyên tố, bảng chiêu của từng loài, phần tính đòn |
 | `src/saga.js` | Đột biến, nhiệm vụ, sự kiện |
+| `src/arena.js` | Đấu trường: trận, điểm, đối thủ máy, bảng cân sức `TUNE` |
 | `src/fx/` | Hiệu ứng chiêu, hạt, sét, ánh sáng, xử lý hình cuối |
 | `src/session.js`, `src/net/` | Phòng chơi ngang hàng (WebRTC). Người vào sớm nhất giữ thế giới, rời đi thì người kế tiếp thay |
 | `src/world/` | Địa hình, cây cỏ, nước, bầu trời, thời tiết |
@@ -41,6 +43,8 @@ npm run build    # bản để đưa lên Vercel
 Thử chiêu: mở trang với `?dbg&nolock`, trong bảng điều khiển gõ `await lab.set("rex", 0); await lab.go(1)`.
 
 Đo: `node tools/bite-check.mjs` (tỉ lệ cắn trúng), `node tools/newbie.mjs compy` (người mới lớn nhanh cỡ nào).
+
+`node tools/arena.mjs 10 novice` (người mới xếp hạng mấy trong đấu trường). Trang mở với `?nogl` chạy không cần đồ họa 3D, để kiểm tra bảng chọn và phòng chơi.
 
 Độ khó: sửa `mercy`, `cushion` trong `src/cast.js`, `QUOTA` trong `src/sim.js`, `NEED`, `SWALLOW` và bảng `SPECIES` trong `src/data.js`.
 

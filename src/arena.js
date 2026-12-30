@@ -2,7 +2,7 @@
 // Mixed into Sim; does anything only when the world was opened with { arena }. Empty places are filled by machine fighters that follow the same rules as people.
 import { SPECIES, IDS, hpOf, dmgOf } from './data.js'; import { ELEMENTS } from './elements.js'; import { lvl } from './saga.js'; import { clamp } from './world/terrain.js';
 const { sin, cos, hypot, min, max, random, floor, PI, atan2 } = Math, rnd = (a, b) => a + random() * (b - a), pickOf = (a) => a[floor(random() * a.length)], r1 = (v) => Math.round(v * 10) / 10;
-export const SEATS = 8, FIGHT = 300, READY = 6, REST = 20, LAST = 60, R0 = 62, R1 = 40, KG = 8000, BACK = 3.5;
+export const SEATS = 8, FIGHT = 300, READY = 6, REST = 20, LAST = 60, R0 = 62, R1 = 40, KG = 8000, BACK = 3;
 export const SITES = [['Đồng Trống', -220, -60], ['Chân Cao Nguyên', -40, -180], ['Bìa Rừng Lá Kim', -380, 20], ['Bãi Ven Biển', 0, -400]];
 export const FIGHTERS = IDS.filter((s) => SPECIES[s].tier > 2).sort((a, b) => SPECIES[b].tier - SPECIES[a].tier);
 const NAMES = ['Răng Cưa', 'Mắt Lửa', 'Sấm Đêm', 'Vuốt Thép', 'Đá Tảng', 'Gió Ngược', 'Chùy Đen', 'Nanh Trắng', 'Hàm Sắt', 'Bão Muộn', 'Sừng Gãy', 'Tro Tàn'];
