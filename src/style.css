@@ -49,3 +49,4 @@ body.touch:has(#perk:not([hidden])) #hint,body.touch:has(#evo:not([hidden])) :is
 #hud.arena :is(.qh,#quests,#kg,.gr,.needs,#isle){display:none}#hud.arena #clock{font-size:40px}#hud.arena #tgt{top:96px}#hud.arena #feed{top:158px}
 @media(max-width:760px){.fgt{grid-template-columns:repeat(4,1fr)}#rsb td:nth-child(3),#rsb td:nth-child(5){display:none}}@media(max-height:560px){.wide>div{padding:14px;gap:9px}.fgt img{height:34px}}
 body.touch #hud.arena #clock{font-size:28px}body.touch #hud.arena #board div:nth-of-type(n+4){display:flex}body.touch #hud.arena #board{font-size:11px;line-height:1.25}body.touch #hud.arena #board div{padding:0}
+#els2 button{aspect-ratio:auto;height:46px}#els2 svg{width:auto;height:26px}
