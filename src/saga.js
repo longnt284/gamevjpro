@@ -16,7 +16,7 @@ export const lvl = (e, k) => (e && e.pk && e.pk[k] ? e.pk[k] * PERKS[k].v : 0);
 export const Saga = {
   // ---- mutations: two in every tier, more for a grown ruler, one from every boss and every third quest -------------
   mark(P) { const e = P.e, T = SPECIES[e.sp].tier, n = (T - 1) * 2 + (e.g >= 1 ? 2 : e.g >= .5 ? 1 : 0) + (T === 4 ? floor(e.apex * 6) : 0); if (n > P.mk) { P.tk += n - P.mk; P.mk = n; } },
-  offer(P) { if (P.of || P.tk <= 0) return; const l = Object.keys(PERKS).filter((k) => (P.pk[k] || 0) < PERKS[k].max); if (!l.length) { P.tk = 0; return; } P.of = []; while (P.of.length < 3 && l.length) P.of.push(l.splice(floor(random() * l.length), 1)[0]); },
+  offer(P) { if (P.of || P.tk <= 0) return; const l = Object.keys(PERKS).filter((k) => !(this.A && k === 'belly') && (P.pk[k] || 0) < PERKS[k].max); if (!l.length) { P.tk = 0; return; } P.of = []; while (P.of.length < 3 && l.length) P.of.push(l.splice(floor(random() * l.length), 1)[0]); },
   perk(P, i) { const k = P.of && P.of[i | 0]; if (!k) return; P.of = null; P.tk--; P.pk[k] = (P.pk[k] || 0) + 1; this.size(P.e); if (k === 'heart') this.mend(P.e, P.e.max * .15); this.ev('perk', P.e.id, k, P.pk[k]); },
   /** growth that is not food: quests, streaks, crystals */
   bonus(P, part) { const T = SPECIES[P.e.sp].tier; this.feed(P.e, NEED[T] * part * (T === 4 ? .8 : 1), 'bonus'); },
@@ -64,5 +64,5 @@ export const Saga = {
     let t = null, bd = 48; for (const P of this.players.values()) { if (P.dead || P.e.hide || P.e.burrow) continue; const d = hypot(P.e.x - e.hx, P.e.z - e.hz); if (d < bd) { bd = d; t = P.e; } } if (t) { e.mode = 'hunt'; e.target = t.id; e.modeT = 3; e.angry = 1; return; }
     if (hypot(e.x - e.hx, e.z - e.hz) > 12) return this.go(e, 'walk', 4, e.hx, e.hz); e.hp = min(e.max, e.hp + e.max * .01); this.go(e, 'idle', 2);
   },
-  world() { const I = this.isle; return { i: I ? [I.k, Math.round(I.x), Math.round(I.z), I.el, Math.round(I.t), I.all, I.id || 0, I.sp || ''] : null, n: Math.round(max(0, this.isleT)), g: [...this.gems].map(([id, q]) => [id, q.el, q.x, q.z]) }; },
+  world() { const I = this.isle; return { ...(this.A && { a: this.arenaWorld() }), i: I ? [I.k, Math.round(I.x), Math.round(I.z), I.el, Math.round(I.t), I.all, I.id || 0, I.sp || ''] : null, n: Math.round(max(0, this.isleT)), g: [...this.gems].map(([id, q]) => [id, q.el, q.x, q.z]) }; },
 };

@@ -21,8 +21,9 @@ addEventListener('error',function(e){var t=e.target;if(!t||(t.tagName!=='SCRIPT'
     <div class="pickt">Con khởi đầu</div><div class="starts" id="starts" role="radiogroup" aria-label="Con khởi đầu"></div><p id="sabout" class="note"></p>
     <div class="coats" id="coats" role="radiogroup" aria-label="Màu da"></div>
     <button type="submit" class="go" id="play">Vào đảo chung</button>
+    <button type="button" class="go hot" id="toArena">Đấu trường 5 phút</button>
     <button type="button" class="alt" id="cont" hidden></button>
-    <div class="row"><button type="button" class="alt" id="mk">Tạo phòng riêng</button><button type="button" class="alt" id="jn">Nhập mã phòng</button></div>
+    <div class="row" id="rooms"><button type="button" class="alt" id="mk">Tạo phòng riêng</button><button type="button" class="alt" id="jn">Nhập mã phòng</button></div>
     <div class="row" id="codebox" hidden><input id="code" maxlength="6" placeholder="Mã 5 chữ" spellcheck="false"><button type="button" class="alt" id="codego">Vào</button></div>
     <div class="row small"><button type="button" id="solo">Chơi một mình</button><button type="button" id="how">Cách chơi</button><button type="button" id="inst">Tải app</button></div>
   </form>
@@ -31,7 +32,7 @@ addEventListener('error',function(e){var t=e.target;if(!t||(t.tagName!=='SCRIPT'
 
 <div id="hud" hidden>
   <div id="left"><div id="board"></div><h3 class="qh">Nhiệm vụ</h3><div id="quests"></div></div>
-  <div id="sky"><b id="clock"></b><span id="wx"></span></div>
+  <div id="sky"><b id="clock"></b><span id="wx"></span><span id="mtx"></span></div>
   <div id="isle" hidden><i id="isa"></i><div><b id="ist"></b><span id="isd"></span></div></div>
   <div id="feed" aria-live="polite"></div>
   <div id="toast" aria-live="polite"></div>
@@ -49,6 +50,10 @@ addEventListener('error',function(e){var t=e.target;if(!t||(t.tagName!=='SCRIPT'
   <div id="chat"><div id="log"></div><input id="say" maxlength="100" placeholder="Nhắn cả phòng, Enter để gửi" hidden></div>
   <div id="touch" hidden><div id="stick"><i></i></div><button id="tBite">Cắn</button><button id="tS0" class="ts"></button><button id="tS1" class="ts"></button><button id="tS2" class="ts"></button><button id="tJump">Nhảy</button><button id="tRun">Chạy</button><button id="tHide">Nấp</button><button id="tRoar">Gầm</button><button id="tMenu" aria-label="Tạm dừng">II</button></div>
 </div>
+<section id="arena" class="sheet wide" hidden><div><h2>Đấu trường 5 phút</h2><p>Tám khủng long trưởng thành trong một vòng đấu, thiếu người thì máy vào thay. Hạ một con được 3 điểm, góp sức được 1 điểm, hạ con đang dẫn đầu được thêm 2. Gục thì sau 3 giây sống lại.</p>
+  <div class="els" id="els2" role="radiogroup" aria-label="Hệ nguyên tố"></div><div class="fgt" id="fgt" role="radiogroup" aria-label="Khủng long ra trận"></div><p id="fab" class="note"></p>
+  <button class="go hot" id="aGo">Vào đấu ngay</button><div class="row" id="aRow"><button class="alt" id="aRoom">Tạo phòng đấu riêng</button><button class="alt" id="aSolo">Đấu với máy</button></div><button class="alt" id="aX">Quay lại</button><p id="arec" class="mut"></p></div></section>
+<section id="result" class="sheet wide" hidden><div><h2 id="rst"></h2><table id="rsb"></table><p id="rsn"></p><div class="fgt" id="fgt2" role="radiogroup" aria-label="Khủng long trận sau"></div><button class="alt" id="rsx">Về màn hình chính</button></div></section>
 <section id="map" hidden><canvas id="big" width="900" height="900"></canvas><p>Vàng là bạn, trắng là người chơi khác. Bấm M để đóng.</p></section>
 <section id="pause" class="sheet" hidden><div><h2>Tạm dừng</h2><p id="pr"></p><div class="opts">
   <label>Đồ họa<select id="q"><option value="auto">Tự động</option><option value="0">Nhẹ</option><option value="1">Vừa</option><option value="2">Đẹp</option></select></label>
@@ -57,6 +62,7 @@ addEventListener('error',function(e){var t=e.target;if(!t||(t.tagName!=='SCRIPT'
 <section id="help" class="sheet" hidden><div><h2>Cách chơi</h2>
   <p><b>Luật đảo:</b> con vật nhẹ hơn bạn 6 lần thì nuốt chửng một phát. Ngang cỡ thì phải đánh. Tên màu <span class="g">xanh</span> là nuốt được, <span class="y">vàng</span> là đánh được, <span class="r">đỏ</span> là to hơn hẳn. Con to chỉ nuốt được bạn khi bạn gần cạn máu, nên thấy máu tụt thì chạy.</p>
   <p><b>Lớn lên:</b> ăn đủ thì tiến hóa, mỗi lần chọn một trong ba loài, đủ bốn bậc. Loài ăn cỏ tìm cây có quả đỏ, quả cam. Chết thì giữ nguyên loài, chỉ mất nửa phần đang lớn.</p>
+  <p><b>Đấu trường:</b> trận 5 phút, ai cũng là khủng long trưởng thành và nặng như nhau. Phút cuối điểm nhân đôi và vòng thu hẹp. Nhặt tinh thể để hồi máu và hồi chiêu, mỗi phút được chọn thêm một đột biến.</p>
   <p><b>Đột biến:</b> cứ lớn thêm nửa bậc thì được chọn một trong ba đột biến, giữ mãi cả khi chết. Xong ba nhiệm vụ hoặc góp sức hạ trùm cũng được thêm một.</p>
   <p><b>Sự kiện:</b> cứ khoảng một phút đảo lại có mưa tinh thể, trùm nguyên tố hoặc bão nguyên tố. Mũi tên trên đầu màn hình chỉ đường tới đó. Hạ liên tiếp nhiều con thì lớn nhanh hơn, hạ người đang nặng nhất đảo thì được thưởng.</p>
   <p><b>Đánh nhau:</b> đòn cắn tự bắt con trong tầm trước mặt, vòng ngắm vàng là đã với tới. Mỗi loài có ba chiêu riêng, mang màu hệ của bạn.</p>

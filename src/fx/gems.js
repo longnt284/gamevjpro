@@ -20,3 +20,15 @@ export class Gems {
     this.m.count = i; this.b.count = k; for (const m of [this.m, this.b]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   }
 }
+
+/** the wall of light around the arena: follows the ground, faint from afar, bright where you come close */
+export class Wall {
+  constructor(scene, T) {
+    this.T = T; const n = (this.n = 144), p = new Float32Array((n + 1) * 6), h = new Float32Array((n + 1) * 2), u = new Float32Array((n + 1) * 2), idx = []; for (let i = 0; i <= n; i++) { h[i * 2 + 1] = 1; u[i * 2] = u[i * 2 + 1] = i / n; if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const g = (this.g = new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('h', new THREE.BufferAttribute(h, 1)); g.setAttribute('u', new THREE.BufferAttribute(u, 1)); g.setIndex(idx);
+    this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, c: { value: new THREE.Color(1, .55, .12) }, me: { value: new THREE.Vector3() }, q: { value: 1 } }, vertexShader: 'attribute float h, u; varying float H, U; varying vec3 w; void main() { H = h; U = u; w = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float t, q; uniform vec3 c, me; varying float H, U; varying vec3 w;
+      void main() { float a = U * 72., y = H * 7.; vec2 g = abs(fract(vec2(a + floor(y) * .5, y)) - .5); float line = smoothstep(.44, .5, max(g.x, g.y)), d = distance(w.xz, me.xz), near = exp(-d * d / 130.), run = pow(.5 + .5 * sin(U * 40. - t * 2. + H * 5.), 6.); float base = exp(-H * 16.) * 1.3 + exp(-H * 3.5) * .16, k = base + near * (line * .75 + .1) * (1. - H) + line * run * .1 * (1. - H); gl_FragColor = vec4(c * k * q, 1.); }` })); this.m.frustumCulled = false; this.m.visible = false; scene.add(this.m);
+  }
+  update(t, me, a, el) {
+    this.m.visible = !!a; if (!a) return; const U = this.m.material.uniforms; U.t.value = t; U.me.value.copy(me); U.c.value.set(a[0] === 'fight' && a[1] <= 60 ? '#ff4a24' : '#ffa53a'); const key = a[2] + '|' + a[3] + '|' + a[4]; if (key === this.key) return; this.key = key; const p = this.g.attributes.position; for (let i = 0; i <= this.n; i++) { const w = (i / this.n) * 6.28319, x = a[2] + Math.sin(w) * a[4], z = a[3] + Math.cos(w) * a[4], y = Math.max(this.T.height(x, z), 0) - .25; p.setXYZ(i * 2, x, y, z); p.setXYZ(i * 2 + 1, x, y + 12, z); } p.needsUpdate = true;
+  }
+}

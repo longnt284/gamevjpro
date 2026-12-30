@@ -25,7 +25,7 @@ export const Fight = {
   fx(x, z, ...a) { a.p = [x, z]; this.events.push(a); },
   // ---- getting hurt -----------------------------------------------------------
   damage(o, d, by, kind, q = {}) {
-    if (o.hp <= 0 || o.shield > 0 || o.burrow) return 0; const B = this.boss(by), P = by && SPECIES[by.sp];
+    if (o.hp <= 0 || o.shield > 0 || o.burrow || (this.A && this.A.ph !== 'fight')) return 0; const B = this.boss(by), P = by && SPECIES[by.sp];
     if (by && kind === 'bite' && !by.own && !o.own && by.kg >= o.kg * SWALLOW && P.diet === 'meat' && this.gulps(B, o)) { o.hp = 0; o.gone = true; this.fx(o.x, o.z, 'swallow', by.id, o.id, o.x, o.z); this.kill(o, by, true); return d; }
     let el = q.el ?? (by ? by.el : -1); if (by && by.el2 >= 0 && kind !== 'refl' && (by.alt = !by.alt)) el = by.el2;
     let v = versus(el, o.el); if (v > 1) v += lvl(B, 'core') * .5; d *= v; if (this.isle && this.isle.k === 'storm' && el === this.isle.el) d *= 1.25; let crit = 0; if (B && B.pk) { d *= 1 + lvl(B, 'fang'); if (kind !== 'dot' && kind !== 'refl' && random() < lvl(B, 'crit')) { d *= 2; crit = 1; } } if (o.pk) d *= 1 - lvl(o, 'hide'); if (B && B.pid && !o.pid && o.kg > B.kg) d *= min(1.8, Math.pow(o.kg / B.kg, .15)); if (o.boss && B && !B.pid) d *= .1; if (by) { d *= 1 + by.dmgB; if (by.weak > 0) d *= .82; if (o.pid && B !== o) d *= this.mercy(B, o); }
@@ -34,6 +34,7 @@ export const Fight = {
     const re = el >= 0 && o.auraT > 0 && o.rxT <= 0 && kind !== 'dot' && kind !== 'refl' && kind !== 're' ? reaction(el, o.aura) : null; if (re) d *= 1 + (re.mul - 1) * (1 + lvl(B, 'core'));
     if (o.ward > 0) { const w = min(o.ward, d); o.ward -= w; d -= w; }
     if (o.pid && B && B !== o) d = this.cushion(B, o, d); if (o.boss && B && B.pid) o.hurtBy.set(B.pid, (o.hurtBy.get(B.pid) || 0) + d); if (o.pk && o.pk.last && d >= o.hp && this.time > (o.lastT ?? -999)) { o.lastT = this.time + 90; d = max(0, o.hp - 1); o.shield = 2; this.mend(o, o.max * .15); this.fx(o.x, o.z, 'area', o.el, r1(o.x), r1(o.z), r1(this.len(o) + 2), 'nova', o.id, 0); }
+    if (o.hits && B && B.pid) { const h = o.hits.get(B.pid) || [0, 0]; if (this.time - h[1] > 12) h[0] = 0; h[0] += d; h[1] = this.time; o.hits.set(B.pid, h); }
     o.hp -= d; o.hitT = this.time; if (by) { o.hitBy = B.id; if (B.pid && o.pid) { this.feud.set(B.pid + o.pid, this.time); this.feud.set(o.pid + B.pid, this.time); } if (!o.pid && o.target !== B.id) { o.think = 0; o.provoked = B.id; } }
     this.fx(o.x, o.z, 'hit', o.id, Math.round(d), B ? B.id : 0, kind, el, crit ? 2 : v > 1 ? 1 : v < 1 ? -1 : 0);
     if (by) { let l = by.leech + lvl(B, 'leech'); if (el === EL.wood) l += .1; else if (el === EL.dark) l += .08; else if (el === EL.light) l += .06; if (l && B.hp > 0) this.mend(B, d * l); const rf = o.refl + lvl(o, 'spike'); if (rf && kind !== 'refl' && kind !== 'dot') this.damage(by, d * rf, o, 'refl', { el: o.el }); if (o.thorn && kind === 'bite') this.stamp(by, EL.poison, o, 1); }
@@ -43,9 +44,10 @@ export const Fight = {
   /** wild hunters may only gulp down a player who is already badly hurt; players need the other one at half health */
   gulps(B, o) { return !o.pid || o.hp < o.max * (B.pid ? .5 : .28); },
   /** size must matter without making the first scratch deadly: the further apart the two are, the softer the blow */
-  mercy(B, o) { const r = max(1, B.kg / o.kg); return B.pid ? Math.pow(r, -.2) : Math.pow(r, -.3) * .55 * (B.target === o.id || B.boss ? 1 : .5); },
+  mercy(B, o) { if (this.A) return B.bot && !o.bot ? .6 : 1; const r = max(1, B.kg / o.kg); return B.pid ? Math.pow(r, -.2) : Math.pow(r, -.3) * .55 * (B.target === o.id || B.boss ? 1 : .5); },
   /** no single hit, and no quick burst of hits, takes a player from healthy to dead */
-  cushion(B, o, d) { const one = o.max * (B.pid ? .38 : .2), all = o.max * (B.pid ? .7 : .3); d = min(d, one); if (this.time - (o.budT ?? -9) > 1.7) { o.budT = this.time; o.bud = 0; } d = min(d, max(o.max * .01, all - o.bud)); o.bud += d; return d; },
+  cushion(B, o, d) { if (this.A) return this.budget(o, d, o.max * .3, o.max * .5); const one = o.max * (B.pid ? .38 : .2), all = o.max * (B.pid ? .7 : .3); return this.budget(o, d, one, all); },
+  budget(o, d, one, all) { d = min(d, one); if (this.time - (o.budT ?? -9) > 1.7) { o.budT = this.time; o.bud = 0; } d = min(d, max(o.max * .01, all - o.bud)); o.bud += d; return d; },
   mend(o, h) { if (o.hp <= 0) return; if (o.pois > 0) h *= .5; o.hp = min(o.max, o.hp + h); },
   /** leave an element on somebody; p = 1 for skills, .5 for bites */
   stamp(o, el, by, p) {
@@ -66,8 +68,8 @@ export const Fight = {
     if (R.chain) { const seen = new Set([o.id]); let c = o; const ids = [o.id]; for (let i = 0; i < R.chain; i++) { c = this.nearest(by || o, c.x, c.z, 11, seen); if (!c) break; seen.add(c.id); ids.push(c.id); } this.fx(o.x, o.z, 'chain', EL.volt, ids); for (const id of ids.slice(1)) { const q = this.ents.get(id); if (q) this.damage(q, d * .8, by, 're', { el: EL.volt }); } }
     if (R.zone) this.addZone(by || o, { vis: 'pool', every: .5, d: .3, dur: R.zone, slow: .6 }, o.x, o.z, max(3, R.r * .7), R.a);
   },
-  shove(o, x, z, f) { if (o.stone || o.boss) return; const d = hypot(o.x - x, o.z - z) || 1, X = ((o.x - x) / d) * f, Z = ((o.z - z) / d) * f; o.kx += X; o.kz += Z; if (o.pid) this.ev('push', o.pid, r2(X), r2(Z)); },
-  lift(o, v) { if (o.pid) this.ev('lift', o.pid, r1(v)); else if (o.h <= .01) { o.vy = v; o.h = .02; } },
+  shove(o, x, z, f) { if (o.stone || o.boss) return; const d = hypot(o.x - x, o.z - z) || 1, X = ((o.x - x) / d) * f, Z = ((o.z - z) / d) * f; o.kx += X; o.kz += Z; if (o.pid && !o.bot) this.ev('push', o.pid, r2(X), r2(Z)); },
+  lift(o, v) { if (o.pid && !o.bot) this.ev('lift', o.pid, r1(v)); else if (o.h <= .01) { o.vy = v; o.h = .02; } },
   strike(e, o, d, q, x = e.x, z = e.z, kind = 'skill') { // one skill hit with its push, lift, stun
     if (!this.damage(o, e.dmg * d, e, kind, { el: q.el }) || o.hp <= 0) return; const w = min(1.15, e.kg / o.kg * (e.own ? 3 : 1)), k = w > .25 ? min(1, .35 + w * .65) : w * 2; if (q.kb) this.shove(o, x, z, q.kb * k); if (q.up && w > .2) this.lift(o, q.up * min(1, .5 + w * .5) * .8); if (q.stun && w > .2) o.stun = max(o.stun, q.stun * min(1, w + .25)); if (q.bleed) { o.burn = max(o.burn, q.bleed); o.burnD = max(o.burnD, e.dmg * .12); } if (q.root) o.root = max(o.root, q.root); if (q.slow) o.slow = max(o.slow, .7);
   },
@@ -77,7 +79,7 @@ export const Fight = {
   /** the bite covers everything from the chest to just past the teeth, not only one point in front */
   biteGap(e, yaw, o) { const L = this.len(e), F = this.frontF(e.sp) * L, s = sin(yaw), c = cos(yaw); let g = 1e9; for (const f of [.3, .7, 1.05]) g = min(g, this.gap(e.x + s * F * f, e.z + c * F * f, o)); return g; },
   bite(e, m = {}) {
-    if (e.cd > 0 || e.stun > 0 || e.hp <= 0 || e.burrow) return false; e.shield = 0; const S = SPECIES[e.sp]; e.cd = e.pid ? (.36 + .012 * S.len) * (1 - e.haste) : (1.05 + random() * .5) * (1 - e.haste);
+    if (e.cd > 0 || e.stun > 0 || e.hp <= 0 || e.burrow) return false; e.shield = 0; const S = SPECIES[e.sp]; e.cd = e.pid && !e.bot ? (.36 + .012 * S.len) * (1 - e.haste) : (e.bot ? .75 + random() * .4 : 1.05 + random() * .5) * (1 - e.haste);
     this.fx(e.x, e.z, 'act', e.id, 'bite'); e.bw = { t: e.pid ? .22 : .001, id: m.id | 0, w: Number.isFinite(m.w) ? m.w : this.time, yaw: Number.isFinite(m.yaw) && abs(wrap(m.yaw - e.yaw)) < 1.5 ? m.yaw : null }; return this.snap(e);
   },
   snap(e) { // one try of the open bite
@@ -90,7 +92,7 @@ export const Fight = {
   },
   // ---- skills -----------------------------------------------------------------
   cast(e, i, m = {}) {
-    const l = SKILLS[e.sp], sk = l && l[i]; if (!sk || e.cds[i] > 0 || e.stun > 0 || e.hp <= 0 || e.burrow) return false; e.shield = 0; e.cds[i] = random() < lvl(e, 'echo') ? .4 : sk.cd * (e.pid ? 1 - lvl(e, 'mind') : 1.9); if (Number.isFinite(m.yaw)) e.yaw = m.yaw;
+    const l = SKILLS[e.sp], sk = l && l[i]; if (!sk || e.cds[i] > 0 || e.stun > 0 || e.hp <= 0 || e.burrow) return false; e.shield = 0; e.cds[i] = random() < lvl(e, 'echo') ? .4 : sk.cd * (e.pid ? (1 - lvl(e, 'mind')) * (e.bot ? 1.2 : 1) : 1.9); if (Number.isFinite(m.yaw)) e.yaw = m.yaw;
     const c = { sk, t: 0, k: 0, tid: m.id | 0, el: e.el, seen: new Set() }; e.casts.push(c); this.fx(e.x, e.z, 'sk', e.id, i, r2(e.yaw)); this.advance(e, c, 0); return true;
   },
   advance(e, c, dt) { c.t += dt; while (c.k < c.sk.ops.length && c.sk.ops[c.k].t <= c.t + .001) this.run(e, c, c.sk.ops[c.k++]); return c.k < c.sk.ops.length; },
@@ -108,7 +110,7 @@ export const Fight = {
     else if (o.op === 'buff') { this.buff(e, o); }
     else if (o.op === 'summon') for (let i = 0; i < o.n; i++) { const a = e.yaw + (i - (o.n - 1) / 2) * 1.2, x = e.x + sin(a) * (L * .5 + 1), z = e.z + cos(a) * (L * .5 + 1), g = this.make(o.sp, x, z, 1, { own: e.id, ttl: o.dur, yaw: e.yaw, coat: e.coat, el }); g.max = g.hp = max(g.max, e.max * .25); g.dmg = e.dmg * .3 * (o.mul || 1); g.mode = 'heel'; const q = this.target(e, c, 16); if (q) { g.mode = 'hunt'; g.target = q.id; g.modeT = 6; } this.grid.add(g); }
     else if (o.op === 'orbit') { e.orb = { o, t: o.dur, el, r: v(o.r), acc: 0 }; this.fx(e.x, e.z, 'orbit', e.id, el, o.n, o.dur, r1(v(o.r)), o.vis); }
-    else if (o.op === 'blink') { const R = v(o.r); let q = null; if (o.next) { q = this.nearest(e, e.x, e.z, R * .8, c.seen) || this.nearest(e, e.x, e.z, R * .8); } else q = this.target(e, c, R); const x0 = e.x, z0 = e.z; let x = e.x + s * 6, z = e.z + k * 6, yaw = e.yaw; if (q) { c.seen.add(q.id); const d = q.r + this.frontF(e.sp) * L * .9; if (o.next !== undefined && o.next % 2) { x = q.x + cos(q.yaw) * d; z = q.z - sin(q.yaw) * d; } else { x = q.x - sin(q.yaw) * d; z = q.z - cos(q.yaw) * d; } yaw = atan2(q.x - x, q.z - z); } if (this.T.height(x, z) > -1.2) { e.x = x; e.z = z; e.yaw = yaw; } this.fx(x, z, 'blink', e.id, el, r1(x0), r1(z0), r1(e.x), r1(e.z)); if (e.pid) { this.ev('tp', e.pid, r2(e.x), r2(e.z), r2(e.yaw)); const P = this.players.get(e.pid); P.free = this.time + .6; P.hold = this.time + (P.lag || 0); } if (o.d && q) { this.strike(e, q, o.d, { ...o, el }); this.fx(q.x, q.z, 'cone', e.id, el, r1(L * .7 + 1), 1.6, .2, 'cross', 0); } }
+    else if (o.op === 'blink') { const R = v(o.r); let q = null; if (o.next) { q = this.nearest(e, e.x, e.z, R * .8, c.seen) || this.nearest(e, e.x, e.z, R * .8); } else q = this.target(e, c, R); const x0 = e.x, z0 = e.z; let x = e.x + s * 6, z = e.z + k * 6, yaw = e.yaw; if (q) { c.seen.add(q.id); const d = q.r + this.frontF(e.sp) * L * .9; if (o.next !== undefined && o.next % 2) { x = q.x + cos(q.yaw) * d; z = q.z - sin(q.yaw) * d; } else { x = q.x - sin(q.yaw) * d; z = q.z - cos(q.yaw) * d; } yaw = atan2(q.x - x, q.z - z); } if (this.A) { const p = { x, z }; this.fence(p, 2); x = p.x; z = p.z; } if (this.T.height(x, z) > -1.2) { e.x = x; e.z = z; e.yaw = yaw; } this.fx(x, z, 'blink', e.id, el, r1(x0), r1(z0), r1(e.x), r1(e.z)); if (e.pid) { this.ev('tp', e.pid, r2(e.x), r2(e.z), r2(e.yaw)); const P = this.players.get(e.pid); P.free = this.time + .6; P.hold = this.time + (P.lag || 0); } if (o.d && q) { this.strike(e, q, o.d, { ...o, el }); this.fx(q.x, q.z, 'cone', e.id, el, r1(L * .7 + 1), 1.6, .2, 'cross', 0); } }
     else if (o.op === 'heal') { const R = v(o.r); this.grid.near(e.x, e.z, R, (q) => { if (q.hp > 0 && hypot(q.x - e.x, q.z - e.z) < R && this.ally(e, q)) { this.mend(q, q.max * o.p); this.fx(q.x, q.z, 'heal', q.id); } }); }
     else if (o.op === 'fear') { const R = v(o.r); this.grid.near(e.x, e.z, R, (q) => { if (!this.foe(e, q) || q.kg > e.kg * 1.1 || hypot(q.x - e.x, q.z - e.z) > R) return; q.weak = max(q.weak, o.dur); if (q.pid) q.slow = max(q.slow, o.dur * .45); else this.flee(q, e, o.dur); }); }
   },
