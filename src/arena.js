@@ -34,7 +34,7 @@ export const Arena = {
   /** somebody fell: points for the winner, for everyone who helped, and a little more for bringing down the leader */
   fell(P, K, o) {
     const A = this.A, X = A.t <= LAST ? 2 : 1, top = this.ranking()[0]; P.ds++; const was = P.spree; P.spree = 0; P.back = this.time + BACK; if (A.ph !== 'fight') return;
-    if (K && K !== P) { const lead = top === P && P.sc > 0, v = (3 + (lead ? 2 : 0)) * X; K.sc += v; K.spree++; this.mend(K.e, K.e.max * (K.bot ? .12 : .3)); for (let i = 0; i < 3; i++) K.e.cds[i] = max(0, K.e.cds[i] - 2); this.ev('point', K.pid, v, 1); if (lead) this.ev('crown', K.name, P.name); if (K.spree > 2) this.ev('spree', K.name, K.spree, K.pid); else if (was > 2) this.ev('spree', K.name, 0, K.pid, P.name); }
+    if (K && K !== P) { const lead = top === P && P.sc > 0, v = (3 + (lead ? 2 : 0)) * X; K.sc += v; K.spree++; this.mend(K.e, K.e.max * (K.bot ? .12 : .3)); for (let i = 0; i < 3; i++) K.e.cds[i] = max(0, K.e.cds[i] - 2); this.ev('point', K.pid, v, 1); if (lead) this.ev('crown', K.name, P.name); if (K.spree > 2) this.ev('spree', K.name, K.spree, K.pid); else if (was > 2 && !lead) this.ev('spree', K.name, 0, K.pid, P.name); }
     for (const [pid, [d, t]] of o.hits) { const Q = this.players.get(pid); if (Q && Q !== K && Q !== P && this.time - t < 12 && d > o.max * .15) { Q.sc += X; Q.as++; this.ev('point', pid, X, 0); } } this.boardNow = 1;
   },
   arenaStep(dt) {
